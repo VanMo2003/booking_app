@@ -50,8 +50,11 @@ if ([string]::IsNullOrWhiteSpace($user) -or [string]::IsNullOrWhiteSpace($token)
     throw 'Thieu username hoac token'
 }
 
-function Invoke-Apply([string]$yaml) {
-    $yaml | kubectl apply -f - | Out-Null
+function Invoke-Apply($yaml) {
+    # Output nhieu dong cua mot lenh ngoai den day duoi dang MANG cac dong. Ep sang [string] thi
+    # PowerShell noi mang bang dau cach, ca file YAML don thanh mot dong va kubectl bao
+    # "mapping values are not allowed". Noi bang xuong dong cho ca mang lan chuoi -Raw.
+    ($yaml -join "`n") | kubectl apply -f - | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'kubectl apply that bai' }
 }
 
