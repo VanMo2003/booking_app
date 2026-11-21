@@ -75,23 +75,34 @@ spec:
           # App mất 60-90 giây để khởi động (Spring + Hibernate + chờ MySQL). startupProbe cho nó
           # tối đa 5 phút, sau đó liveness mới bắt đầu tính - nếu không kubelet sẽ giết pod giữa
           # lúc đang khởi động và lặp CrashLoopBackOff mãi.
+          #
+          # Ba probe dùng hai endpoint khác nhau của Spring Boot Actuator (xem management trong
+          # application.yaml). Trước đây cả ba gọi /ai/status - endpoint không hề chạm vào database,
+          # nên MySQL chết mà pod vẫn "Ready", Argo CD vẫn "Healthy", và mọi API trả 500.
           startupProbe:
             httpGet:
-              path: /booking-app/api/v1/ai/status
+              path: /booking-app/api/v1/actuator/health/liveness
               port: 8080
             periodSeconds: 10
             failureThreshold: 30
+          # Có kiểm tra database. DB hỏng -> pod bị gỡ khỏi Service (không nhận request) nhưng KHÔNG
+          # bị khởi động lại; DB lành -> tự nhận request trở lại.
           readinessProbe:
             httpGet:
-              path: /booking-app/api/v1/ai/status
+              path: /booking-app/api/v1/actuator/health/readiness
               port: 8080
             periodSeconds: 10
+            # Kiểm tra DB chạy một câu truy vấn; mặc định 1 giây quá ngắn khi MySQL đang bận.
+            timeoutSeconds: 3
             failureThreshold: 3
+          # Chỉ hỏi tiến trình có treo không. Cố ý không phụ thuộc DB: liveness hỏng thì kubelet giết
+          # pod, mà giết app không chữa được MySQL - chỉ sinh ra một vòng khởi động lại vô ích.
           livenessProbe:
             httpGet:
-              path: /booking-app/api/v1/ai/status
+              path: /booking-app/api/v1/actuator/health/liveness
               port: 8080
             periodSeconds: 20
+            timeoutSeconds: 3
             failureThreshold: 3
           resources:
             requests:

@@ -11,6 +11,11 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/booking_app_db}
     username: ${SPRING_DATASOURCE_USERNAME:}
     password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      # Mặc định 30 giây. Khi MySQL chết, mỗi request - kể cả probe readiness - treo đủ 30 giây mới
+      # nhận lỗi. DB không cấp nổi kết nối trong 5 giây thì chờ thêm cũng không ích gì; báo lỗi sớm
+      # để Kubernetes gỡ pod khỏi Service nhanh và người dùng không phải nhìn màn hình quay.
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:5000}
   jpa:
     hibernate:
       ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
@@ -83,3 +88,29 @@ vnpay:
   version : "2.1.0"
   command : "pay"
   orderType : "other"
+
+# Probe cho Kubernetes (k8s/base/app.yaml) - hai câu hỏi khác nhau, hai endpoint khác nhau:
+#   /actuator/health/liveness   tiến trình còn sống không?  KHÔNG phụ thuộc database. Nếu phụ thuộc,
+#                               MySQL chết sẽ khiến Kubernetes khởi động lại app liên tục - mà khởi
+#                               động lại thì không chữa được MySQL.
+#   /actuator/health/readiness  nhận request được không?  CÓ kiểm tra database, để Kubernetes ngừng
+#                               dồn request vào khi DB không dùng được, thay vì để mọi API trả 500.
+# Chỉ mở endpoint health, không mở env/beans/metrics: những cái đó lộ cấu hình và khoá.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,db
+  health:
+    # Không để SMTP quyết định app có "khoẻ" không: Gmail chậm hay sai mật khẩu ứng dụng thì chỉ mất
+    # email, mọi chức năng khác vẫn chạy.
+    mail:
+      enabled: false

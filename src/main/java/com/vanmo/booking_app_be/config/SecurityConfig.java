@@ -56,7 +56,13 @@ public class SecurityConfig {
         "/ai/status",
         "/ai/hotels/{hotelId}/review-digest",
         // Which build is running - checked after every deploy, with no account to log in with.
-        "/version"
+        "/version",
+        // Kubernetes probes. The kubelet calls them with no token. Only "health" is exposed (see
+        // management.endpoints in application.yaml) and it shows no details, so this leaks nothing
+        // beyond UP/DOWN.
+        "/actuator/health",
+        "/actuator/health/liveness",
+        "/actuator/health/readiness"
     };
     private final String[] PUBLIC_ENDPOINT_POST = {
         "/accounts",

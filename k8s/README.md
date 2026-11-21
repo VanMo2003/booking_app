@@ -136,9 +136,25 @@ hai thứ đó sang Redis trước.
 **`strategy: Recreate`.** Cả hai PVC đều là `ReadWriteOnce`. RollingUpdate dựng pod mới trước khi
 pod cũ chết, hai pod cùng xin một PVC — pod mới kẹt `Pending` vĩnh viễn.
 
-**`startupProbe` 5 phút.** App mất 60–90 giây để lên (Spring + Hibernate + chờ MySQL). Không có
-startupProbe thì `livenessProbe` tính ngay từ giây đầu và kubelet giết pod giữa lúc đang khởi động,
-lặp `CrashLoopBackOff` mãi.
+**Ba probe, hai endpoint.** Spring Boot Actuator trả lời hai câu hỏi khác nhau:
+
+| Probe | Endpoint | Kiểm tra DB? | Hỏng thì Kubernetes làm gì |
+|---|---|---|---|
+| `startupProbe` | `/actuator/health/liveness` | không | Cho app tối đa 5 phút để lên (Spring + Hibernate mất 60–90 giây) |
+| `livenessProbe` | `/actuator/health/liveness` | **không** | Giết pod, tạo pod mới |
+| `readinessProbe` | `/actuator/health/readiness` | **có** | Gỡ pod khỏi Service, **không** giết |
+
+Liveness cố ý không phụ thuộc database: MySQL chết mà liveness hỏng thì kubelet giết app, mà giết app
+không chữa được MySQL — chỉ sinh ra một vòng khởi động lại vô ích. Readiness thì phải kiểm tra DB, để
+không dồn request vào một pod chắc chắn trả 500.
+
+Đã kiểm chứng bằng cách tắt MySQL giữa chừng: liveness `200 UP`, readiness `503 DOWN`, `GET /hotels`
+trả 500; bật MySQL lại thì readiness tự về `UP` sau ~3 giây, không cần khởi động lại app. Trước đây cả ba
+probe gọi `/ai/status` — endpoint không hề chạm vào database — nên MySQL chết mà pod vẫn *Ready* và Argo
+CD vẫn *Healthy*.
+
+`spring.datasource.hikari.connection-timeout` hạ từ 30 giây mặc định xuống 5 giây: trước đó readiness mất
+30,1 giây mới trả `DOWN` (và người dùng thật cũng chờ 30 giây mới nhận lỗi), giờ 5,1 giây.
 
 **`[skip ci]` và `-o ci.skip`.** Job `bump` tự commit vào `k8s/`. Không chặn thì commit đó kích hoạt
 lại pipeline, build lại, commit lại — vòng lặp vô tận. Có hai lớp chặn: `[skip ci]` trong thông điệp

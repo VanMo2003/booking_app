@@ -135,6 +135,13 @@ git fetch origin; git log origin/develop --oneline -1
 Hai SHA phải trùng nhau (8 ký tự đầu).
 
 ```powershell
+curl.exe http://localhost:8090/booking-app/api/v1/actuator/health/readiness
+```
+
+Phải là `{"status":"UP"}` — app nối được database. `DOWN` nghĩa là MySQL trong cụm có vấn đề:
+`kubectl get pods -n booking-dev` xem pod `mysql-...`.
+
+```powershell
 curl.exe http://localhost:8090/booking-app/api/v1/ai/status
 ```
 
@@ -223,6 +230,7 @@ từ đầu theo `k8s/README.md`.
 | Pod app `ImagePullBackOff` / `ErrImagePull` | Deploy Token bị thu hồi hoặc hết hạn | Tạo token mới (read_repository + read_registry), chạy lại `setup-argocd.ps1` |
 | Argo CD báo `ComparisonError`, *Unknown* | Argo CD không đọc được repo — cùng lý do trên | Như trên |
 | Pod app `CrashLoopBackOff` quá 5 phút | Lỗi khi khởi động | `kubectl logs -n booking-dev deploy/booking-app --tail 50` |
+| Pod app `0/1 Running` mãi, không restart | Readiness `DOWN`: app sống nhưng không nối được MySQL | Xem pod `mysql-...`; khi MySQL lên lại, app tự `1/1` mà không cần làm gì |
 | Pod MySQL `Pending` | Hết dung lượng ổ C | `docker system prune -f`, rồi `kubectl delete pod -n booking-dev -l app=mysql` |
 | Pipeline đứng ở *pending* | Runner tắt | `docker start gitlab-runner` |
 | Job `build` báo `error during connect` | Runner thiếu cấu hình docker-in-docker | Đăng ký lại runner với `--docker-privileged --docker-volumes /certs/client` |

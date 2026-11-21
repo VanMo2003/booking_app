@@ -188,6 +188,15 @@ CORS has two halves that must stay together: `CorsConfig` publishes a `CorsConfi
 preflight `OPTIONS` hits the security chain first and carries no token, so without the `.cors(...)` line it
 is answered 401 and the Flutter web build never gets to send the real request.
 
+**Health probes** (Spring Boot Actuator): only `health` is exposed, with no details.
+`/actuator/health/liveness` never checks the database and `/actuator/health/readiness` does
+(`management.endpoint.health.group.readiness.include: readinessState,db`) - the Kubernetes liveness probe must not
+depend on MySQL, or a dead database makes the kubelet restart a healthy app in a loop. The mail health indicator is
+off, so a slow SMTP server never marks the app unhealthy. All three paths sit in `PUBLIC_ENDPOINT_GET` because the
+kubelet calls them without a token. Hikari's `connection-timeout` is 5 s (default 30 s) so readiness answers DOWN in
+about 5 s instead of hanging for 30. `GET /version` (public) returns the image's commit SHA (`APP_VERSION`, baked in
+by the CI build arg `GIT_SHA`).
+
 Coarse "who is even authenticated" gating stops at `SecurityConfig`; everything ownership-shaped
 (does this manager actually run this branch, does this staff member belong to this branch, does
 this owner's chain contain this branch, has this owner been approved) is enforced by
