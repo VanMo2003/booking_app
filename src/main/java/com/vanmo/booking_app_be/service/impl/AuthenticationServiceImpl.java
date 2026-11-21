@@ -198,13 +198,29 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         SignedJWT signedJWT = verifyToken(tokenValue);
 
-        String jti = signedJWT.getJWTClaimsSet().getJWTID();
-        Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
+        var claims = signedJWT.getJWTClaimsSet();
+        // Logout arrives with the ACCESS token, but its refresh token shares the jti and lives far longer. Revoking
+        // only until the access token's expiry let the refresh token mint new tokens once that row was gone.
+        Date expiryTime = revokeUntil(claims.getIssueTime(), claims.getExpirationTime(), REFRESHABLE_DURATION);
 
-        InvalidatedToken invalidatedToken =
-                InvalidatedToken.builder().id(jti).expiryTime(expiryTime).build();
+        invalidatedRepository.save(InvalidatedToken.builder()
+                .id(claims.getJWTID())
+                .expiryTime(expiryTime)
+                .build());
+    }
 
-        invalidatedRepository.save(invalidatedToken);
+    /**
+     * How long a jti must stay revoked: until the later of the presented token's own expiry and the expiry of the
+     * refresh token issued with it (issue time + refreshable duration). A token with no issue time falls back to
+     * its own expiry plus a full refresh lifetime, which is never too short.
+     */
+    static Date revokeUntil(Date issuedAt, Date ownExpiry, long refreshableSeconds) {
+        long refreshMillis = refreshableSeconds * 1000;
+        long companion = issuedAt != null
+                ? issuedAt.getTime() + refreshMillis
+                : (ownExpiry == null ? System.currentTimeMillis() : ownExpiry.getTime()) + refreshMillis;
+        long own = ownExpiry == null ? 0 : ownExpiry.getTime();
+        return new Date(Math.max(own, companion));
     }
 
     private SignedJWT verifyToken(String token) throws ParseException, JOSEException {

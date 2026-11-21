@@ -211,6 +211,14 @@ found running on that compose default, i.e. anyone who had read the repository c
 account with no password. `docker-compose.yml` no longer has a default (`${JWT_SIGNER_KEY:?...}`), so compose
 stops with a message instead of silently using a public key (`SigningKeyCheckTest`).
 
+**Logout and revoked tokens.** An access token and its refresh token share a `jti`, and logout is called with the
+*access* token - so `logout` now revokes the `jti` until the refresh token's expiry (`revokeUntil`: issue time +
+`jwt.refreshable-duration`), not the access token's 10 h; before, a logged-out refresh token was only kept dead by
+the fact that nothing ever deleted a row. `InvalidatedTokenCleanupScheduler` (03:30) deletes rows older than one
+full refresh lifetime past their stored expiry: rows written before the fix carry the 10 h expiry, and deleting them
+at that time would revive their refresh token (`InvalidatedTokenCleanupSchedulerTest` walks every hour of a refresh
+token's life to pin this).
+
 **Anonymous sign-ups are capped per client address** through `RequestRateLimiter` (`TOO_MANY_REQUESTS`, 1023):
 `POST /accounts` when nobody is signed in (`app.signup.accounts-per-hour`, default 30) and `POST
 /owner-registrations` (`owners-per-hour`, default 10 - each one also notifies every admin). The Postman suite
