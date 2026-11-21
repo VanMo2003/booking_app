@@ -20,9 +20,11 @@ import com.vanmo.booking_app_be.repository.AccountRepository;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Authenticates the WebSocket upgrade with the same access token as the REST API. Browsers can't set headers on a
- * WebSocket, so the token comes as {@code ?token=}; an {@code Authorization: Bearer} header works too. Tokens go
- * through {@link CustomJwtDecoder}, so logged-out tokens are refused like everywhere else. Admins have no chat.
+ * Authenticates the WebSocket upgrade. The app first fetches a one-use ticket over authenticated REST
+ * ({@code POST /ws/ticket}) and opens {@code /ws/chat?ticket=…}, so no access token ends up in a URL that ngrok or the
+ * ingress writes down (see {@link ChatTicketStore}). {@code ?token=} and an {@code Authorization: Bearer} header still
+ * work, so an app version from before the ticket keeps its chat; tokens go through {@link CustomJwtDecoder}, so
+ * logged-out tokens are refused like everywhere else. Admins have no chat.
  */
 @Component
 @RequiredArgsConstructor
@@ -32,6 +34,7 @@ public class ChatHandshakeInterceptor implements HandshakeInterceptor {
 
     private final CustomJwtDecoder jwtDecoder;
     private final AccountRepository accountRepository;
+    private final ChatTicketStore tickets;
 
     @Override
     public boolean beforeHandshake(
@@ -39,8 +42,15 @@ public class ChatHandshakeInterceptor implements HandshakeInterceptor {
             ServerHttpResponse response,
             WebSocketHandler wsHandler,
             Map<String, Object> attributes) {
-        String token = token(request);
         Account account = null;
+        String ticket = query(request, "ticket");
+        if (ticket != null) {
+            String accountId = tickets.redeem(ticket);
+            account = accountId == null
+                    ? null
+                    : accountRepository.findById(accountId).orElse(null);
+        }
+        String token = ticket == null ? token(request) : null;
         if (token != null) {
             try {
                 Jwt jwt = jwtDecoder.decode(token);
@@ -61,12 +71,17 @@ public class ChatHandshakeInterceptor implements HandshakeInterceptor {
     public void afterHandshake(
             ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler wsHandler, Exception exception) {}
 
-    private static String token(ServerHttpRequest request) {
-        String query = UriComponentsBuilder.fromUri(request.getURI())
+    private static String query(ServerHttpRequest request, String name) {
+        String value = UriComponentsBuilder.fromUri(request.getURI())
                 .build()
                 .getQueryParams()
-                .getFirst("token");
-        if (query != null && !query.isBlank()) {
+                .getFirst(name);
+        return value == null || value.isBlank() ? null : value;
+    }
+
+    private static String token(ServerHttpRequest request) {
+        String query = query(request, "token");
+        if (query != null) {
             return query;
         }
         String header = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);

@@ -359,10 +359,14 @@ refuses `ADMIN` too (chats are private; admins aren't "read everything" here). O
 
 - Sending, history and inboxes are REST (`ChatController`, `/conversations`); messages come back newest
   first and page with `beforeId`. The WebSocket at `/ws/chat` is server → client only: plain
-  `TextWebSocketHandler`, no STOMP. `ChatHandshakeInterceptor` authenticates the upgrade with the same
-  access token (`?token=` since browsers can't set headers, or `Authorization`), via
-  `CustomJwtDecoder` so logged-out tokens fail; `/ws/chat` is `permitAll` in `SecurityConfig` for that
-  reason.
+  `TextWebSocketHandler`, no STOMP. The app first calls `POST /ws/ticket` (authenticated, admins refused) for a
+  one-use ticket - 32 random bytes, 60 s, removed on first use (`ChatTicketStore`, bounded) - and opens
+  `/ws/chat?ticket=`. Browsers can't set headers on a WebSocket, so the access token used to go in that URL, and
+  ngrok's dashboard and the ingress log keep every URL: each chat connection left a 10 h token with a third party.
+  `ChatHandshakeInterceptor` still accepts `?token=` and `Authorization` (via `CustomJwtDecoder`, so logged-out
+  tokens fail) for app builds from before the ticket; `/ws/chat` is `permitAll` in `SecurityConfig` because the
+  handshake authenticates itself (`BookingAppBeApplicationTests` opens a real socket with a ticket and checks the
+  same URL is refused the second time).
 - Every change publishes `ChatUpdatedEvent` (built inside the transaction with per-side views of the
   conversation, so the listener never touches lazy entities). `ChatEventListener` runs after commit,
   synchronously so messages hit sockets in order, sends the event to every open socket of both sides

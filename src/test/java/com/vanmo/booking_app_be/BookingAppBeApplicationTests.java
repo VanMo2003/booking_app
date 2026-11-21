@@ -1,6 +1,7 @@
 package com.vanmo.booking_app_be;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,6 +9,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
@@ -15,9 +18,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import com.vanmo.booking_app_be.config.SecurityConfig;
 
@@ -144,6 +154,49 @@ class BookingAppBeApplicationTests {
     /** "{hotelId}" in a controller and "*" in the allowlist are the same one-segment wildcard. */
     private static String normalise(String pattern) {
         return pattern.replaceAll("\\{[^/]+}", "*");
+    }
+
+    @LocalServerPort
+    private int port;
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theChatSocketOpensWithAOneUseTicketInsteadOfAToken() throws Exception {
+        // A real customer, signed in the ordinary way.
+        String username = "ws_ticket_" + System.nanoTime();
+        http.postForEntity(
+                "/accounts",
+                Map.of("username", username, "password", "ticket-test-pass", "role", "CUSTOMER"),
+                Map.class);
+        Map<String, Object> login = http.postForObject(
+                "/auth/login", Map.of("username", username, "password", "ticket-test-pass"), Map.class);
+        String accessToken = (String) ((Map<String, Object>) login.get("data")).get("accessToken");
+
+        // The ticket comes over REST with the Authorization header - the token never enters a URL.
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(accessToken);
+        Map<String, Object> issued = http.exchange("/ws/ticket", HttpMethod.POST, new HttpEntity<>(headers), Map.class)
+                .getBody();
+        String ticket = (String) ((Map<String, Object>) issued.get("data")).get("ticket");
+        assertThat(ticket).hasSize(43);
+
+        String url = "ws://localhost:" + port + "/booking-app/api/v1/ws/chat?ticket=" + ticket;
+        StandardWebSocketClient client = new StandardWebSocketClient();
+
+        WebSocketSession session =
+                client.execute(new TextWebSocketHandler(), url).get(10, TimeUnit.SECONDS);
+        assertThat(session.isOpen()).isTrue();
+        session.close();
+
+        // The same URL again - what anyone reading a proxy log would try - is refused.
+        assertThatThrownBy(() -> client.execute(new TextWebSocketHandler(), url).get(10, TimeUnit.SECONDS))
+                .isInstanceOf(ExecutionException.class);
+    }
+
+    @Test
+    void aTicketNeedsASignedInCaller() {
+        assertThat(http.postForEntity("/ws/ticket", null, String.class).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
