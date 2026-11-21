@@ -204,6 +204,13 @@ CORS has two halves that must stay together: `CorsConfig` publishes a `CorsConfi
 preflight `OPTIONS` hits the security chain first and carries no token, so without the `.cors(...)` line it
 is answered 401 and the Flutter web build never gets to send the real request.
 
+**JWT signing key** (`config/SigningKeyCheck`, checked once before the first request): shorter than 64 bytes
+stops the app (HS512 needs 512 bits); a key known to have been published - the old `docker-compose.yml` default
+and the `.env.example` placeholder, kept here only as SHA-256 - logs an ERROR on every start. The cluster was
+found running on that compose default, i.e. anyone who had read the repository could sign a token for any
+account with no password. `docker-compose.yml` no longer has a default (`${JWT_SIGNER_KEY:?...}`), so compose
+stops with a message instead of silently using a public key (`SigningKeyCheckTest`).
+
 **Login hardening** (the API is reachable from the Internet through ngrok). `LoginThrottle` caps *failed*
 logins at 5 per username and 20 per client address in 15 minutes (`LOGIN_RATE_LIMITED`, 1021, 429); only
 `INCORRECT_ACCOUNT_OR_PASSWORD` counts, a success clears its username's counter, keys are bounded

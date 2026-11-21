@@ -120,6 +120,46 @@ kubectl -n booking-dev create secret generic ngrok-authtoken --from-literal=NGRO
 Authtoken lấy ở dashboard.ngrok.com, hoặc trong `%LOCALAPPDATA%\ngrok\ngrok.yml`. Đường này không đi
 qua Ingress nên không cần `hosts` hay `minikube tunnel`, chỉ cần minikube đang chạy.
 
+#### Ngrok đang TẮT — ba việc trước khi bật lại
+
+`base/ngrok.yaml` đang để `replicas: 0`. Khi rà soát lúc tunnel mở, đã tìm thấy hai lỗ cho phép đăng nhập
+vào **bất kỳ tài khoản nào** từ Internet:
+
+| Lỗ | Kiểm chứng thế nào | Hậu quả |
+|---|---|---|
+| 9/14 tài khoản dùng mật khẩu có trong repo hoặc phổ biến — gồm admin `admin123`/`admin123` và cả 4 quản lý cơ sở | So bcrypt hash trong DB với danh sách mật khẩu đó, offline, không đăng nhập thử | Đoán vài lần là vào |
+| `JWT_SIGNER_KEY` của cụm chính là khoá mặc định từng nằm trong `docker-compose.yml` | So SHA-256, không in khoá | Tự ký token cho mọi tài khoản, **không cần mật khẩu** — đổi mật khẩu không chặn được |
+
+Code đã chặn cả hai cho lần cài mới (admin không còn mật khẩu viết cứng, compose bắt buộc tự đặt khoá) và
+ghi `ERROR` mỗi lần khởi động cho tới khi xử lý xong, nhưng **dữ liệu và khoá đang có trong cụm phải tự đổi**:
+
+1. **Đổi mật khẩu** ít nhất `admin123`, `manage11`, `manage21`, `manage31`, `manage41`, `hotel1` (và hai tài
+   khoản `*_flow_*` của bộ Postman, hoặc xoá chúng). Mỗi tài khoản tự đổi của mình — admin không đổi hộ được.
+2. **Xoay khoá JWT**: sinh khoá mới, thay dòng `JWT_SIGNER_KEY=` trong `.env`, nạp lại vào cụm và khởi động lại
+   app. Mọi người đang đăng nhập sẽ phải đăng nhập lại — đó chính là điều muốn: token ký bằng khoá cũ hết hiệu
+   lực.
+
+   ```powershell
+   $b = New-Object byte[] 64; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+   ```
+
+   Lệnh trên in ra một chuỗi 88 ký tự (64 byte ngẫu nhiên). Dán vào sau `JWT_SIGNER_KEY=` trong `.env`.
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\k8s\create-secret.ps1 -Force
+   ```
+
+   ```powershell
+   kubectl rollout restart deployment/booking-app -n booking-dev
+   ```
+
+3. Kiểm tra log khởi động **không còn** hai dòng `still uses a well-known password` và
+   `JWT_SIGNER_KEY is a key that has been published`, rồi mới đặt `replicas: 1` trong `base/ngrok.yaml` và push.
+
+   ```powershell
+   kubectl logs -n booking-dev deploy/booking-app | Select-String "well-known password|has been published"
+   ```
+
 Cách nhanh hơn khi chỉ muốn thử:
 
 ```powershell
