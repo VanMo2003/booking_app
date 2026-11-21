@@ -814,5 +814,11 @@ variables and finishing with a cleanup folder so it can be re-run back-to-back. 
 controller plus the authorization-negative cases (staff can't delete, cross-tenant reads rejected,
 customer can't book for someone else, pending owners locked out, admin is review-only) and the
 owner registration → reject → resubmit → approve flow, and the chat REST flow (customer ↔ staff,
-cross-tenant and admin refusals). The `/ws/chat` socket can't run in the Collection Runner — test it
-with a Postman WebSocket request or a script. Keep it in sync when adding endpoints.
+cross-tenant and admin refusals). Folder 08 also pins the Internet-facing surface: `/version` and the two
+probes are public (readiness shows no details), `/actuator/env` is not exposed, a missing `/uploads/...` is a 404
+rather than a 500, and `POST /ws/ticket` is 401 anonymous / 403 for admin / a 43-character ticket for a customer.
+The login throttle is deliberately **not** in the suite: proving it takes failed logins, which count against the
+runner's address (20 per 15 min), so a few back-to-back runs would lock Postman out of every login, admin included
+- it is covered by `LoginThrottleTest`. The `/ws/chat` socket can't run in the Collection Runner — test it with a
+Postman WebSocket request or a script (`BookingAppBeApplicationTests` opens a real one). Keep it in sync when
+adding endpoints.
