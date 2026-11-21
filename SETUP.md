@@ -339,7 +339,13 @@ curl.exe http://localhost:8080/booking-app/api/v1/ai/status
 Phải nhận về JSON có `"enabled"`. `enabled: false` là đúng khi chưa có `GEMINI_API_KEY`; mọi thứ
 khác vẫn chạy, chỉ các màn AI tự ẩn trong app.
 
-Trong log khởi động sẽ thấy dòng tạo tài khoản quản trị mặc định: **admin123 / admin123**.
+Lần đầu khởi động trên DB rỗng, app tạo tài khoản quản trị `admin123`. Mật khẩu lấy từ
+`ADMIN_INITIAL_PASSWORD` trong `.env` — `tools/init-project.ps1` đặt sẵn `admin123` cho khớp Postman, **chỉ
+dùng trên máy cá nhân**. Không có biến này (Kubernetes, Docker Compose) thì app sinh mật khẩu ngẫu nhiên và in
+ra log một lần, dòng `Created ADMIN account 'admin123' with a generated password: ...`.
+
+Trước khi đưa API ra Internet (ngrok, IP công khai), đổi mật khẩu mọi tài khoản demo: app ghi
+`ADMIN account 'admin123' still uses a well-known password` ở mức ERROR mỗi lần khởi động cho tới khi đổi.
 
 > **Cách khác, không cần cài MySQL:** nếu máy đã có Docker Desktop thì chỉ cần
 > `docker compose up -d --build` trong `booking_app` — nó dựng cả MySQL lẫn backend. Khi đó bỏ qua

@@ -1,5 +1,9 @@
 package com.vanmo.booking_app_be.config;
 
+import java.security.SecureRandom;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,46 +14,74 @@ import com.vanmo.booking_app_be.entity.enums.Role;
 import com.vanmo.booking_app_be.repository.AccountRepository;
 import com.vanmo.booking_app_be.repository.HotelChainRepository;
 
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
-import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Runs on every start: creates the one ADMIN account when there is none, warns loudly about any ADMIN still on a
+ * well-known password, and approves hotel chains that predate owner registration.
+ *
+ * <p>The admin used to be created with the password {@code admin123}, written right here. That was harmless while
+ * the app only ran on a laptop; once the API went on the Internet through ngrok, the same well-known pair opened
+ * the ADMIN role - every booking and every guest's phone number - to anyone who tried it. Now the first password
+ * comes from {@code ADMIN_INITIAL_PASSWORD}, and when that is not set a random one is generated and logged once.
+ */
 @Configuration
-@RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Slf4j
 public class ApplicationInitConfig {
 
-    PasswordEncoder passwordEncoder;
+    static final String ADMIN_USER_NAME = "admin123";
 
-    @NonFinal
-    static String ADMIN_USER_NAME = "admin123";
+    /** Passwords anyone would try first against an admin login - the old seeded one included. */
+    static final List<String> WELL_KNOWN_PASSWORDS =
+            List.of("admin123", "admin", "123456", "12345678", "123456789", "password");
 
-    @NonFinal
-    static String ADMIN_PASSWORD = "admin123";
+    private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    private static final int GENERATED_LENGTH = 20;
 
-    /**
-     * Be run every time the application start
-     * @return
-     */
+    private final PasswordEncoder passwordEncoder;
+    private final String initialPassword;
+
+    public ApplicationInitConfig(
+            PasswordEncoder passwordEncoder, @Value("${app.admin.initial-password:}") String initialPassword) {
+        this.passwordEncoder = passwordEncoder;
+        this.initialPassword = initialPassword;
+    }
+
     @Bean
     ApplicationRunner applicationRunner(
             AccountRepository accountRepository, HotelChainRepository hotelChainRepository) {
         return args -> {
             if (accountRepository.findByUsername(ADMIN_USER_NAME).isEmpty()) {
-
-                Account account = Account.builder()
+                boolean generated = initialPassword == null || initialPassword.isBlank();
+                String password = generated ? randomPassword(new SecureRandom()) : initialPassword;
+                accountRepository.save(Account.builder()
                         .username(ADMIN_USER_NAME)
-                        .password(passwordEncoder.encode(ADMIN_PASSWORD))
+                        .password(passwordEncoder.encode(password))
                         .role(Role.ADMIN)
                         .status(true)
-                        .build();
+                        .build());
+                if (generated) {
+                    // Shown once, like Argo CD's or Jenkins' first password: whoever reads the first startup
+                    // log owns the admin. Set ADMIN_INITIAL_PASSWORD to choose it instead.
+                    log.warn(
+                            "Created ADMIN account '{}' with a generated password: {} - save it now, it is not"
+                                    + " shown again. Set ADMIN_INITIAL_PASSWORD to choose it yourself.",
+                            ADMIN_USER_NAME,
+                            password);
+                } else {
+                    log.info(
+                            "Created ADMIN account '{}' with the password from ADMIN_INITIAL_PASSWORD",
+                            ADMIN_USER_NAME);
+                }
+            }
 
-                accountRepository.save(account);
-                log.warn(
-                        "{ADMIN_USER_NAME} user has been create with default password: {ADMIN_PASSWORD}, please change it");
+            // Checked on every start, not only when the account is created: an admin seeded by an older build
+            // still carries the password that used to be hardcoded above.
+            for (String username : onWellKnownPassword(accountRepository.findAllByRole(Role.ADMIN), passwordEncoder)) {
+                log.error(
+                        "ADMIN account '{}' still uses a well-known password. Anyone who reaches this API can log in"
+                                + " as admin - change it before exposing the API (ngrok, a public IP).",
+                        username);
             }
 
             // Chains opened before owner approval existed were already live - keep them running.
@@ -58,5 +90,24 @@ public class ApplicationInitConfig {
                 log.info("Marked {} existing hotel chain(s) as APPROVED", approved);
             }
         };
+    }
+
+    /** A password with no look-alike characters (0/O, 1/l/I), so it can be copied from a log by hand. */
+    static String randomPassword(SecureRandom random) {
+        StringBuilder out = new StringBuilder(GENERATED_LENGTH);
+        for (int i = 0; i < GENERATED_LENGTH; i++) {
+            out.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
+        }
+        return out.toString();
+    }
+
+    /** Usernames whose password is one of {@link #WELL_KNOWN_PASSWORDS}. Never returns or logs a password. */
+    static List<String> onWellKnownPassword(List<Account> accounts, PasswordEncoder encoder) {
+        return accounts.stream()
+                .filter(account -> account.getPassword() != null)
+                .filter(account -> WELL_KNOWN_PASSWORDS.stream()
+                        .anyMatch(candidate -> encoder.matches(candidate, account.getPassword())))
+                .map(Account::getUsername)
+                .toList();
     }
 }

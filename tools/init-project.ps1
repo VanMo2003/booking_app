@@ -166,6 +166,11 @@ SPRING_DATASOURCE_PASSWORD=$MySqlPassword
 # Khoa ky JWT, sinh ngau nhien 96 ky tu
 JWT_SIGNER_KEY=$jwt
 
+# Mat khau cua tai khoan admin "admin123" khi DB chua co admin. admin123 cho khop Postman va SETUP.md.
+# CHI dung tren may ca nhan. Ban chay cong khai (ngrok, Kubernetes, IP that) KHONG dat bien nay: khi do
+# app tu sinh mat khau ngau nhien, va con ghi ERROR moi lan khoi dong neu admin van la admin123.
+ADMIN_INITIAL_PASSWORD=admin123
+
 # Tinh nang AI. De trong thi app van chay, chi la moi loi vao AI tu an.
 # Lay khoa mien phi tai https://aistudio.google.com > Get API key
 GEMINI_API_KEY=$GeminiApiKey

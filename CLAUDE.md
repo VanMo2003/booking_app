@@ -65,7 +65,9 @@ Standard layered structure, one package per concern under `com.vanmo.booking_app
   manually in the service layer.
 - `config` — security (`SecurityConfig`, `CustomJwtDecoder`, `JwtAuthenticationEntryPoint`),
   CORS/web (`CorsConfig`, `WebConfig`), VNPay (`VNPayConfig`), and `ApplicationInitConfig`, which
-  seeds a default `admin123`/`admin123` ADMIN account on startup if none exists and marks
+  creates the `admin123` ADMIN account on startup if none exists - password from `ADMIN_INITIAL_PASSWORD`,
+  or a generated one logged once when that is unset (it used to be the hardcoded `admin123`) - logs an ERROR
+  on every start for any ADMIN still on a well-known password (`WELL_KNOWN_PASSWORDS`), and marks
   pre-approval hotel chains as `APPROVED`.
 - `security` — `AccessGuard`, the one place hierarchy/ownership authorization checks live (see
   below); called from the service layer, not controllers.
@@ -195,6 +197,16 @@ CORS has two halves that must stay together: `CorsConfig` publishes a `CorsConfi
 `SecurityConfig` enables `.cors(Customizer.withDefaults())`. The MVC mapping alone is not enough - a
 preflight `OPTIONS` hits the security chain first and carries no token, so without the `.cors(...)` line it
 is answered 401 and the Flutter web build never gets to send the real request.
+
+**Login hardening** (the API is reachable from the Internet through ngrok). `LoginThrottle` caps *failed*
+logins at 5 per username and 20 per client address in 15 minutes (`LOGIN_RATE_LIMITED`, 1021, 429); only
+`INCORRECT_ACCOUNT_OR_PASSWORD` counts, a success clears its username's counter, keys are bounded
+(`MAX_KEYS`) because callers choose them (`LoginThrottleTest`). `AuthenticationServiceImpl.authenticated` runs
+bcrypt against `TIMING_DUMMY_HASH` when the username does not exist: before, an unknown name answered in ~8 ms
+and a real one in ~35 ms, so timing alone listed valid usernames. `server.forward-headers-strategy: native` makes
+`getRemoteAddr()` the real client behind ngrok / ingress (Tomcat's RemoteIpValve trusts `X-Forwarded-For` only
+from internal addresses and reads it right to left, so a client cannot spoof its own address) - without it every
+anonymous caller shared the proxy's address, one login counter and one `AiRateLimiter` bucket.
 
 **Health probes** (Spring Boot Actuator): only `health` is exposed, with no details.
 `/actuator/health/liveness` never checks the database and `/actuator/health/readiness` does

@@ -49,6 +49,12 @@ import lombok.experimental.NonFinal;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AuthenticationServiceImpl implements AuthenticationService {
+    /**
+     * A bcrypt hash (same cost 10 as real passwords) of a random value nobody kept, so it matches no password. Checked
+     * against when the username does not exist, so that branch takes as long as a real one.
+     */
+    static final String TIMING_DUMMY_HASH = "$2a$10$9ZugtoAXj2wxDgZiO3DZQ.5LT9KUuZPCLisVDf.fySjdb3eShNuJG";
+
     @NonFinal
     @Value("${jwt.valid-duration}")
     protected long VALID_DURATION;
@@ -89,11 +95,14 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public AuthenticationResponse authenticated(AuthenticationRequest request) {
-        Account account = accountRepository
-                .findByUsername(request.getUsername())
-                .orElseThrow(() -> new AppException(ErrorCode.INCORRECT_ACCOUNT_OR_PASSWORD));
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
-        boolean authenticated = passwordEncoder.matches(request.getPassword(), account.getPassword());
+        String password = request.getPassword() == null ? "" : request.getPassword();
+        Account account =
+                accountRepository.findByUsername(request.getUsername()).orElse(null);
+        // Run bcrypt even when the username does not exist. Answering an unknown name at once and a known one
+        // only after ~100 ms of hashing tells a caller which usernames are real just by timing the reply.
+        String hash = account == null || account.getPassword() == null ? TIMING_DUMMY_HASH : account.getPassword();
+        boolean authenticated = passwordEncoder.matches(password, hash) && account != null;
 
         if (!authenticated) throw new AppException(ErrorCode.INCORRECT_ACCOUNT_OR_PASSWORD);
 
