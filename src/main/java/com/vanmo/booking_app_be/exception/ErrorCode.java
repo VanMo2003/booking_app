@@ -30,7 +30,9 @@ public enum ErrorCode {
     PAYMENT_METHOD_LOCKED(1019, "Payment method can no longer be changed", HttpStatus.BAD_REQUEST),
     // Message is Vietnamese and specific: it is shown to the guest and fed back to the AI receptionist as is.
     TOUR_BOOKING_INVALID(1020, "Tour booking is not valid", HttpStatus.BAD_REQUEST),
-    LOGIN_RATE_LIMITED(1021, "Too many failed logins, try again in a few minutes", HttpStatus.TOO_MANY_REQUESTS);
+    LOGIN_RATE_LIMITED(1021, "Too many failed logins, try again in a few minutes", HttpStatus.TOO_MANY_REQUESTS),
+    // Vietnamese on purpose: the app shows it as is.
+    INVALID_IMAGE(1022, "Chỉ nhận ảnh JPEG, PNG, WEBP hoặc GIF", HttpStatus.BAD_REQUEST);
 
     private int code;
     private String message;

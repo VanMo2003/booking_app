@@ -78,6 +78,16 @@ class BookingAppBeApplicationTests {
     }
 
     @Test
+    void aMissingUploadIsA404ForAnonymousCallers() {
+        // /uploads/** bypasses the security chain, so this is the one unknown path an anonymous scanner reaches
+        // the error handler through. It used to be a 500 with a stack trace in the log for every probe.
+        ResponseEntity<String> response = http.getForEntity("/uploads/hotels/wp-login.php", String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).doesNotContain("Exception").doesNotContain("wp-login");
+    }
+
+    @Test
     void versionIsPublic() {
         ResponseEntity<String> response = http.getForEntity("/version", String.class);
 

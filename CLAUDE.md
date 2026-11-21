@@ -80,8 +80,14 @@ Standard layered structure, one package per concern under `com.vanmo.booking_app
 - `exception` — `AppException` + `ErrorCode` enum (numeric app-level codes, distinct from HTTP
   status) are the standard way to fail a request; `GlobalExceptionHandler` maps these (and
   validation/upload-size/access-denied errors) to `ApiResponse.fail(...)`. It has a catch-all
-  `Exception` handler returning 500, so a caller's own mistake needs its own handler to come back as
-  400: wrong parameter type (`MethodArgumentTypeMismatchException`), a missing required query
+  `Exception` handler returning 500 with a generic Vietnamese message and an 8-character reference - the
+  cause goes to the server log under that reference, never to the caller (it used to answer
+  `"Unexpected error: " + ex.getMessage()`, leaking SQL and server paths, with code 403).
+  `IllegalArgumentException`/`IllegalStateException` thrown by the services carry messages written for the user
+  ("Booking already paid") and come back as 400 with the message as is; `NoResourceFoundException` is a 404 (an
+  anonymous probe of `/uploads/<anything>` bypasses security and used to be a 500 with a stack trace), and
+  unsupported method / media type are 405 / 415 (`GlobalExceptionHandlerTest`). A caller's own mistake needs its
+  own handler to come back as 400: wrong parameter type (`MethodArgumentTypeMismatchException`), a missing required query
   parameter (`MissingServletRequestParameterException`) and an unreadable body
   (`HttpMessageNotReadableException`) are mapped explicitly - add one when a new endpoint can fail that
   way (`AiControllerTest` pins the AI endpoints' HTTP behaviour).
@@ -630,6 +636,13 @@ Endpoints that accept images (e.g. `HotelController#create`, `#uploadImages`) us
 `consumes = MULTIPART_FORM_DATA_VALUE` with the JSON payload as a `@RequestPart("data")` alongside
 a `@RequestPart("files") List<MultipartFile>`. `FileStorageService` writes to `file.upload-dir`
 (`uploads/`, mounted as a Docker volume in `docker-compose.yml`).
+
+`FileStorageServiceImpl` **ignores the client's file name entirely**: the stored name is a random UUID and the
+extension comes from the file's own first bytes (JPEG, PNG, WEBP, GIF - anything else is `INVALID_IMAGE`, 1022),
+and the resolved path is checked to stay inside `hotels/`. The old `<millis>_<client name>` let a name with
+`../` write anywhere the process could (`/app/uploads/hotels/<millis>_../../../../app/evil.jsp` resolves to
+`/app/app/evil.jsp`), and an uploaded .html/.svg was served from the API's own origin - both reachable by any
+owner or manager account (`FileStorageServiceImplTest`).
 
 ### Database
 

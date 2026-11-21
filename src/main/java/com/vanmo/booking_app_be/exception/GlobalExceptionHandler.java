@@ -1,16 +1,25 @@
 package com.vanmo.booking_app_be.exception;
 
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.vanmo.booking_app_be.dto.common.ApiResponse;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -59,10 +68,53 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.fail("Nội dung gửi lên không đọc được", ErrorCode.BAD_REQUEST.getCode()));
     }
 
+    /**
+     * Thrown on purpose by the services with a message written for the user ("Room 5 is already booked…", "Booking
+     * already paid") - a mistake in the request, so 400 with the message as is. They used to reach the catch-all
+     * below and come back as HTTP 500 with code 403. The app translates them by content, not by status.
+     */
+    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
+    public ResponseEntity<ApiResponse<Object>> handleRejectedRequest(RuntimeException ex) {
+        return ResponseEntity.badRequest().body(ApiResponse.fail(ex.getMessage(), ErrorCode.BAD_REQUEST.getCode()));
+    }
+
+    /**
+     * A path nobody mapped. Since Spring Boot 3.2 it arrives here as an exception, and the catch-all turned every
+     * scanner probe for /wp-admin or /.env into a 500 with a full stack trace in the log.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleNoResource(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.fail("Không tìm thấy", ErrorCode.NOT_FOUND.getCode()));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Object>> handleMethod(HttpRequestMethodNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(ApiResponse.fail(
+                        "Phương thức " + ex.getMethod() + " không được hỗ trợ ở đường dẫn này",
+                        ErrorCode.BAD_REQUEST.getCode()));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Object>> handleMediaType(HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(ApiResponse.fail("Kiểu nội dung gửi lên không được hỗ trợ", ErrorCode.BAD_REQUEST.getCode()));
+    }
+
+    /**
+     * Anything nobody planned for. The details stay in the server log under a short reference the user can quote;
+     * the answer used to carry ex.getMessage() itself - SQL with table and column names, file paths on the server,
+     * Hibernate internals - to whoever sent the request.
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Object>> handleOther(Exception ex) {
-        ex.printStackTrace();
-        return ResponseEntity.internalServerError().body(ApiResponse.fail("Unexpected error: " + ex.getMessage(), 403));
+        String ref = UUID.randomUUID().toString().substring(0, 8);
+        log.error("Unexpected error ref={}", ref, ex);
+        return ResponseEntity.internalServerError()
+                .body(ApiResponse.fail(
+                        "Lỗi không mong muốn ở máy chủ (mã tra cứu: " + ref + ")",
+                        ErrorCode.UNCATEGORIZED_EXCEPTION.getCode()));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

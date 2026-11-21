@@ -1,0 +1,67 @@
+package com.vanmo.booking_app_be.exception;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import com.vanmo.booking_app_be.dto.common.ApiResponse;
+
+/**
+ * The catch-all used to answer {@code "Unexpected error: " + ex.getMessage()} with HTTP 500 and code 403: SQL,
+ * server paths and Hibernate internals went to whoever sent the request, and the services' own "this booking is
+ * already paid" messages came back as server errors.
+ */
+class GlobalExceptionHandlerTest {
+
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+    @Test
+    void anUnexpectedErrorShowsAReferenceAndNothingOfTheCause() {
+        RuntimeException leaky = new RuntimeException(
+                "could not execute statement [Duplicate entry 'x' for key 'accounts.UK_username'] /app/uploads/hotels");
+
+        ResponseEntity<ApiResponse<Object>> response = handler.handleOther(leaky);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody().getMessage())
+                .doesNotContain("Duplicate", "accounts", "UK_username", "/app/", "statement")
+                .matches("Lỗi không mong muốn ở máy chủ \\(mã tra cứu: [0-9a-f]{8}\\)");
+        // Was 403, which the app read as "you have no permission".
+        assertThat(response.getBody().getCode()).isEqualTo(ErrorCode.UNCATEGORIZED_EXCEPTION.getCode());
+    }
+
+    @Test
+    void everyUnexpectedErrorGetsItsOwnReference() {
+        String first = handler.handleOther(new RuntimeException("a")).getBody().getMessage();
+        String second = handler.handleOther(new RuntimeException("a")).getBody().getMessage();
+
+        assertThat(first).isNotEqualTo(second);
+    }
+
+    @Test
+    void aRefusalWrittenForTheUserIsA400WithItsOwnWords() {
+        ResponseEntity<ApiResponse<Object>> paid =
+                handler.handleRejectedRequest(new IllegalStateException("Booking already paid"));
+        ResponseEntity<ApiResponse<Object>> dates =
+                handler.handleRejectedRequest(new IllegalArgumentException("Checkout date must be after checkin date"));
+
+        assertThat(paid.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        // No "Unexpected error: " prefix any more - the app no longer has to strip it.
+        assertThat(paid.getBody().getMessage()).isEqualTo("Booking already paid");
+        assertThat(dates.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(dates.getBody().getMessage()).isEqualTo("Checkout date must be after checkin date");
+    }
+
+    @Test
+    void anUnknownPathIsA404NotAServerError() {
+        ResponseEntity<ApiResponse<Object>> response =
+                handler.handleNoResource(new NoResourceFoundException(HttpMethod.GET, "uploads/wp-login.php"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody().getMessage()).doesNotContain("wp-login");
+    }
+}
