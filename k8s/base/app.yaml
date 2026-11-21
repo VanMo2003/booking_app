@@ -118,7 +118,7 @@ data:
   MAIL_PORT: "587"
   MAIL_SMTP_AUTH: "true"
   MAIL_SMTP_STARTTLS: "true"
-  AI_AUTO_REPLY_DELAY_SECONDS: "90"
+  AI_AUTO_REPLY_DELAY_SECONDS: "60"
   AI_TIMEOUT_SECONDS: "60"
 ---
 apiVersion: networking.k8s.io/v1
