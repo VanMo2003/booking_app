@@ -24,6 +24,23 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"
 
+# Những gì đi vào image. Commit không đụng tới danh sách này (tài liệu, Postman, k8s/) thì không test, không
+# build, không đổi tag - trước đây sửa một file .md cũng build lại image và Argo CD khởi động lại pod app
+# (strategy Recreate: app ngừng khoảng một phút) cho một image y hệt. Thay đổi trong k8s/ không cần image mới:
+# Argo CD đọc thẳng từ Git. .gitlab-ci.yml có trong danh sách để sửa CI thì CI được chạy thử ngay.
+# Pipeline bấm tay (New pipeline) luôn chạy đủ: "changes" chỉ lọc pipeline do push.
+# Đặt trong một hash: khoá ẩn (bắt đầu bằng dấu chấm) của GitLab là chỗ quen thuộc cho anchor, và mọi ví dụ
+# chính thức đều là hash.
+.shared:
+  image_inputs: &image_inputs
+    - src/**/*
+    - pom.xml
+    - Dockerfile
+    - uploads/**/*
+    - .mvn/**/*
+    - mvnw
+    - .gitlab-ci.yml
+
 variables:
   # Kho Maven nằm trong thư mục dự án để GitLab cache được giữa các lần chạy.
   MAVEN_OPTS: >-
@@ -37,6 +54,8 @@ variables:
 test:
   stage: test
   image: maven:3.9-eclipse-temurin-21
+  rules:
+    - changes: *image_inputs
   cache:
     key:
       files: [pom.xml]
@@ -57,6 +76,8 @@ test:
 context:
   stage: test
   image: maven:3.9-eclipse-temurin-21
+  rules:
+    - changes: *image_inputs
   services:
     - name: mysql:8.4
       alias: mysql
@@ -95,6 +116,7 @@ build:
   rules:
     # Merge request chỉ cần biết test có xanh không; đẩy image là việc của nhánh thật.
     - if: $CI_COMMIT_BRANCH
+      changes: *image_inputs
   before_script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:
@@ -115,6 +137,7 @@ bump:
   image: alpine:3.20
   rules:
     - if: $CI_COMMIT_BRANCH == "develop"
+      changes: *image_inputs
   # Hai lần push sát nhau -> hai job bump cùng sửa một dòng newTag. Xếp hàng để lần sau
   # checkout sau khi lần trước đã đẩy xong, thay vì rebase vào nhau và xung đột.
   resource_group: bump-develop
