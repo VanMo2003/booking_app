@@ -18,7 +18,15 @@ Build/run (Windows: use `mvnw.cmd`, Unix: `./mvnw`):
 ./mvnw spring-boot:run             # run locally (needs local MySQL, see below)
 ./mvnw test                        # run all tests
 ./mvnw test -Dtest=BookingAppBeApplicationTests   # run a single test class
+./mvnw test '-Dtest=!BookingAppBeApplicationTests' # every test that needs no database
 ```
+
+`BookingAppBeApplicationTests` is the only test that starts the whole app, so it needs a MySQL
+(`SPRING_DATASOURCE_URL/USERNAME/PASSWORD`; the JWT key and every outside service are overridden inside
+the test). It catches what unit tests cannot - a bad `application.yaml`, an unwireable bean, an unmappable
+entity - and pins that the probe endpoints and `/version` answer without a token (a probe path missing from
+`PUBLIC_ENDPOINT_GET` gets 401 from the kubelet and the pod never turns Ready). The GitLab CI job `context`
+runs it against a `mysql:8.4` service, in parallel with the unit tests.
 
 Spotless (Palantir Java formatter, tabs=4 spaces-equivalent) runs automatically on `mvn compile`
 via the `apply` goal bound to the `compile` phase — there is no separate lint step to remember, but

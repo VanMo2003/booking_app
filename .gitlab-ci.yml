@@ -42,13 +42,47 @@ test:
       files: [pom.xml]
     paths: [.m2/repository]
   script:
-    # BookingAppBeApplicationTests nâng cả Spring context nên cần MySQL thật; CI không có.
-    # Mọi test còn lại là test đơn vị thuần, chạy không cần hạ tầng.
+    # Test đơn vị thuần, không cần hạ tầng. BookingAppBeApplicationTests cần MySQL nên chạy ở job
+    # "context" bên dưới, song song với job này.
     - ./mvnw -B test '-Dtest=!BookingAppBeApplicationTests'
   artifacts:
     when: always
     reports:
       # GitLab hiện kết quả từng test ngay trong pipeline và merge request.
+      junit: target/surefire-reports/TEST-*.xml
+
+# Khởi động CẢ app với một MySQL thật. Bắt những lỗi mà test đơn vị không thấy và chỉ lộ ra thành pod
+# CrashLoopBackOff trên cụm: lỗi gõ trong application.yaml, bean không nối được, entity Hibernate
+# không ánh xạ được. Đồng thời ghim việc các probe Kubernetes gọi được mà không cần token.
+context:
+  stage: test
+  image: maven:3.9-eclipse-temurin-21
+  services:
+    - name: mysql:8.4
+      alias: mysql
+      command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+  variables:
+    # Biến của job được truyền cả vào service: đây là cấu hình khởi tạo cho container MySQL.
+    MYSQL_DATABASE: booking_app_db
+    MYSQL_USER: booking_user
+    MYSQL_PASSWORD: booking_password
+    MYSQL_ROOT_PASSWORD: root_password
+    SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/booking_app_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+    SPRING_DATASOURCE_USERNAME: booking_user
+    SPRING_DATASOURCE_PASSWORD: booking_password
+  cache:
+    key:
+      files: [pom.xml]
+    paths: [.m2/repository]
+  script:
+    # MySQL mở cổng 3306 chỉ sau khi khởi tạo xong (20-40 giây lần đầu). Runner chỉ chờ service tối đa
+    # 30 giây rồi chạy tiếp, nên tự chờ thêm - không thì Spring thử nối, hết 5 giây timeout, và test đỏ
+    # vì một lý do chẳng liên quan gì tới code.
+    - for i in $(seq 1 60); do (echo > /dev/tcp/mysql/3306) 2>/dev/null && break; sleep 2; done
+    - ./mvnw -B test -Dtest=BookingAppBeApplicationTests
+  artifacts:
+    when: always
+    reports:
       junit: target/surefire-reports/TEST-*.xml
 
 build:
