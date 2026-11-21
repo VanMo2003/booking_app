@@ -14,10 +14,13 @@ stages:
   - deploy
 
 workflow:
+  # Commit của job bump tự được GitLab bỏ qua (chuỗi skip-ci trong message + push option ci.skip),
+  # nên ở đây KHÔNG có rule chặn theo commit message. Một rule như thế từng chặn cả pipeline chạy
+  # tay bằng nút "New pipeline", vì nó đọc message của commit chứ không biết ai bấm chạy.
+  #
+  # Lưu ý khi viết commit message: GitLab bỏ qua pipeline nếu chuỗi [skip ci] xuất hiện ở BẤT KỲ
+  # đâu trong message, kể cả phần thân lúc đang giải thích về nó.
   rules:
-    # Commit của chính job bump mang [skip ci] - GitLab tự bỏ qua, dòng này để nói rõ ý đồ.
-    - if: $CI_COMMIT_MESSAGE =~ /\[skip ci\]/
-      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"
 
