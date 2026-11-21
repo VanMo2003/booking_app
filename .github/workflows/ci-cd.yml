@@ -86,6 +86,8 @@ jobs:
         with:
           context: .
           push: true
+          build-args: |
+            GIT_SHA=${{ steps.meta.outputs.tag }}
           tags: |
             ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
             ${{ env.IMAGE }}:${{ github.ref_name }}
@@ -95,6 +97,11 @@ jobs:
   bump:
     name: Cập nhật tag trong k8s/
     needs: build
+    # Hai lan push sat nhau -> hai job bump cung sua mot dong newTag. Chay song song thi lan sau
+    # rebase vao commit cua lan truoc va xung dot. Xep hang de lan sau checkout sau khi lan truoc da day.
+    concurrency:
+      group: bump-develop
+      cancel-in-progress: false
     if: github.ref_name == 'develop'
     runs-on: ubuntu-latest
     steps:

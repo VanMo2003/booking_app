@@ -54,7 +54,9 @@ public class SecurityConfig {
         "/app-links/{target}",
         "/app-links/tours/{id}",
         "/ai/status",
-        "/ai/hotels/{hotelId}/review-digest"
+        "/ai/hotels/{hotelId}/review-digest",
+        // Which build is running - checked after every deploy, with no account to log in with.
+        "/version"
     };
     private final String[] PUBLIC_ENDPOINT_POST = {
         "/accounts",
