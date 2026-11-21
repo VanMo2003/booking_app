@@ -125,9 +125,9 @@ metadata:
 data:
   PORT: "8080"
   SPRING_JPA_HIBERNATE_DDL_AUTO: update
-  APP_PUBLIC_URL: http://booking.local/booking-app/api/v1
+  APP_PUBLIC_URL: https://cymbiform-dotty-unabsorbable.ngrok-free.dev/booking-app/api/v1
   VNPAY_URL: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-  VNPAY_RETURN_URL: http://booking.local/booking-app/api/v1/payment/vn-pay-callback
+  VNPAY_RETURN_URL: https://cymbiform-dotty-unabsorbable.ngrok-free.dev/booking-app/api/v1/payment/vn-pay-callback
   MAIL_HOST: smtp.gmail.com
   MAIL_PORT: "587"
   MAIL_SMTP_AUTH: "true"

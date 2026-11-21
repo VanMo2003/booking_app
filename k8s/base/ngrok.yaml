@@ -1,0 +1,50 @@
+# Đưa API ra Internet qua ngrok, với domain cố định miễn phí của tài khoản ngrok.
+#
+# Chạy ngrok trong cluster thay vì ngrok.exe trên Windows: không phụ thuộc vào cửa sổ
+# "minikube tunnel" hay file hosts, và Windows Defender trên máy dev hay chặn ngrok.exe.
+#
+# Pod này gọi thẳng Service booking-app (bỏ qua Ingress nginx), nên domain public và
+# http://booking.local dùng chung một backend.
+#
+# Authtoken nằm trong Secret ngrok-authtoken, tạo ngoài Git:
+#   kubectl -n booking-dev create secret generic ngrok-authtoken --from-literal=NGROK_AUTHTOKEN=<token>
+#
+# Một replica: một domain ngrok chỉ cho một agent giữ tại một thời điểm.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ngrok
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ngrok
+  template:
+    metadata:
+      labels:
+        app: ngrok
+    spec:
+      containers:
+        - name: ngrok
+          image: ngrok/ngrok:3.39.13-alpine
+          args:
+            - http
+            - http://booking-app:80
+            # Domain cố định miễn phí của tài khoản ngrok (dashboard.ngrok.com/domains). Đổi domain
+            # thì sửa luôn APP_PUBLIC_URL và VNPAY_RETURN_URL trong app.yaml.
+            - --url=https://cymbiform-dotty-unabsorbable.ngrok-free.dev
+            - --log=stdout
+          envFrom:
+            - secretRef:
+                name: ngrok-authtoken
+          ports:
+            # Web inspector, xem request đi qua tunnel: kubectl -n booking-dev port-forward deploy/ngrok 4040
+            - containerPort: 4040
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

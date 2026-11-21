@@ -101,6 +101,25 @@ Lấy IP bằng `minikube ip`. Trên Windows với driver Docker, IP đó nằm 
 nên trình duyệt không tới thẳng được — chạy thêm `minikube tunnel` trong một cửa sổ PowerShell có
 quyền Administrator và để nguyên đó, lúc này dùng `127.0.0.1 booking.local` trong `hosts`.
 
+### URL public (máy khác gọi được)
+
+Pod `ngrok` (`base/ngrok.yaml`) đưa Service `booking-app` ra Internet tại domain cố định miễn phí
+của tài khoản ngrok:
+
+```
+https://cymbiform-dotty-unabsorbable.ngrok-free.dev/booking-app/api/v1
+```
+
+`APP_PUBLIC_URL` và `VNPAY_RETURN_URL` trong `base/app.yaml` trỏ về domain này; đổi domain thì sửa cả
+ba chỗ. Pod cần Secret `ngrok-authtoken`, tạo ngoài Git một lần cho mỗi cluster:
+
+```powershell
+kubectl -n booking-dev create secret generic ngrok-authtoken --from-literal=NGROK_AUTHTOKEN=<authtoken>
+```
+
+Authtoken lấy ở dashboard.ngrok.com, hoặc trong `%LOCALAPPDATA%\ngrok\ngrok.yml`. Đường này không đi
+qua Ingress nên không cần `hosts` hay `minikube tunnel`, chỉ cần minikube đang chạy.
+
 Cách nhanh hơn khi chỉ muốn thử:
 
 ```powershell
