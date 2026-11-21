@@ -69,7 +69,11 @@ kubectl label secret gitlab-repo -n argocd argocd.argoproj.io/secret-type=reposi
 
 # --- 2. minikube kéo image ---------------------------------------------------------------
 Write-Host '2. Cho minikube quyen keo image...' -ForegroundColor Cyan
-kubectl create namespace $Namespace 2>$null | Out-Null
+# Tạo namespace nếu chưa có, theo kiểu không bao giờ in lỗi. "kubectl create namespace" in
+# "AlreadyExists" ra stderr khi namespace đã có, và với ErrorActionPreference = Stop thì Windows
+# PowerShell 5.1 coi mọi dòng stderr của lệnh ngoài là lỗi nghiêm trọng - 2>$null không cứu được.
+kubectl create namespace $Namespace --dry-run=client -o yaml | kubectl apply -f - | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Khong tao duoc namespace $Namespace" }
 Invoke-Apply (kubectl create secret docker-registry gitlab-registry -n $Namespace `
         --docker-server=$registry `
         --docker-username=$user `

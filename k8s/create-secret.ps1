@@ -65,7 +65,11 @@ foreach ($k in $fromEnv) {
 # Dựng YAML rồi apply, để chạy lại cũng không lỗi "đã tồn tại".
 $args2 += @('--dry-run=client', '-o', 'yaml')
 
-kubectl create namespace $Namespace 2>$null | Out-Null
+# Tạo namespace nếu chưa có, theo kiểu không bao giờ in lỗi. "kubectl create namespace" in
+# "AlreadyExists" ra stderr khi namespace đã có, và với ErrorActionPreference = Stop thì Windows
+# PowerShell 5.1 coi mọi dòng stderr của lệnh ngoài là lỗi nghiêm trọng - 2>$null không cứu được.
+kubectl create namespace $Namespace --dry-run=client -o yaml | kubectl apply -f - | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Khong tao duoc namespace $Namespace" }
 
 if (-not $Force) {
     $existing = kubectl get secret booking-app-secrets -n $Namespace --ignore-not-found -o name 2>$null
