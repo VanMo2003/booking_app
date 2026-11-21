@@ -2,12 +2,24 @@ package com.vanmo.booking_app_be;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import com.vanmo.booking_app_be.config.SecurityConfig;
 
 /**
  * The one test that starts the whole application against a real MySQL - every other test is a plain unit test. It
@@ -85,6 +97,53 @@ class BookingAppBeApplicationTests {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody()).doesNotContain("Exception").doesNotContain("wp-login");
+    }
+
+    // Actuator registers a second RequestMappingHandlerMapping for its own endpoints; this is the controllers' one.
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping mappings;
+
+    @Test
+    void everyPublicPathIsARealEndpoint() {
+        // The allowlist opens paths by string. An entry no controller maps is harmless today and public by accident
+        // the day someone adds an endpoint there - "/storage/upload" sat in the POST list with nothing behind it.
+        Map<String, Set<String>> mapped = new HashMap<>(); // normalised pattern -> HTTP methods
+        mappings.getHandlerMethods().keySet().forEach(info -> {
+            Set<String> methods = info.getMethodsCondition().getMethods().stream()
+                    .map(Enum::name)
+                    .collect(Collectors.toSet());
+            for (String pattern : info.getPatternValues()) {
+                mapped.computeIfAbsent(normalise(pattern), k -> new HashSet<>()).addAll(methods);
+            }
+        });
+
+        List<String> stale = new ArrayList<>();
+        check(SecurityConfig.PUBLIC_ENDPOINT_GET, "GET", mapped, stale);
+        check(SecurityConfig.PUBLIC_ENDPOINT_POST, "POST", mapped, stale);
+
+        assertThat(stale)
+                .as("public allowlist entries with no endpoint behind them")
+                .isEmpty();
+    }
+
+    private static void check(String[] entries, String method, Map<String, Set<String>> mapped, List<String> out) {
+        for (String entry : entries) {
+            // Actuator endpoints are not controller mappings; they are covered by the probe tests above.
+            if (entry.startsWith("/actuator/")) {
+                continue;
+            }
+            Set<String> methods = mapped.get(normalise(entry));
+            // An empty method set means the mapping accepts every method.
+            if (methods == null || !(methods.isEmpty() || methods.contains(method))) {
+                out.add(method + " " + entry);
+            }
+        }
+    }
+
+    /** "{hotelId}" in a controller and "*" in the allowlist are the same one-segment wildcard. */
+    private static String normalise(String pattern) {
+        return pattern.replaceAll("\\{[^/]+}", "*");
     }
 
     @Test

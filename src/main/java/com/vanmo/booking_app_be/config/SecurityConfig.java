@@ -29,7 +29,9 @@ public class SecurityConfig {
     @Value("${jwt.signer-key}")
     private String SIGNER_KEY;
 
-    private final String[] PUBLIC_ENDPOINT_GET = {
+    // Static and package-visible so BookingAppBeApplicationTests can check every entry against the endpoints
+    // Spring really registered: a stale entry is a path that becomes public the day someone maps it.
+    public static final String[] PUBLIC_ENDPOINT_GET = {
         "/hotels",
         "/hotels/detail/{id}",
         "/hotels/category",
@@ -64,13 +66,12 @@ public class SecurityConfig {
         "/actuator/health/liveness",
         "/actuator/health/readiness"
     };
-    private final String[] PUBLIC_ENDPOINT_POST = {
+    public static final String[] PUBLIC_ENDPOINT_POST = {
         "/accounts",
         "/owner-registrations",
         "/auth/login",
         "/auth/introspect",
         "/auth/refreshToken",
-        "/storage/upload",
         "/ai/search",
         "/ai/tours/search",
         "/ai/trip-plan",

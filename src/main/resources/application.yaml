@@ -63,6 +63,11 @@ app:
   public-url: ${APP_PUBLIC_URL:http://localhost:8080/booking-app/api/v1}
   mail:
     from: ${MAIL_FROM:}
+  # Đăng ký không cần đăng nhập, giới hạn theo địa chỉ client mỗi giờ. Bộ Postman tạo 9 tài khoản và 2 chủ
+  # khách sạn mỗi lượt, cùng từ 127.0.0.1 - mặc định để chạy được ba lượt một giờ.
+  signup:
+    accounts-per-hour: ${SIGNUP_LIMIT_PER_HOUR:30}
+    owners-per-hour: ${OWNER_SIGNUP_LIMIT_PER_HOUR:10}
   admin:
     # Mật khẩu của tài khoản ADMIN "admin123", chỉ dùng lúc tạo lần đầu (DB chưa có admin). Để trống thì
     # sinh ngẫu nhiên và in ra log một lần. Đừng đặt giá trị này cho bản chạy công khai.

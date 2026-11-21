@@ -211,6 +211,16 @@ found running on that compose default, i.e. anyone who had read the repository c
 account with no password. `docker-compose.yml` no longer has a default (`${JWT_SIGNER_KEY:?...}`), so compose
 stops with a message instead of silently using a public key (`SigningKeyCheckTest`).
 
+**Anonymous sign-ups are capped per client address** through `RequestRateLimiter` (`TOO_MANY_REQUESTS`, 1023):
+`POST /accounts` when nobody is signed in (`app.signup.accounts-per-hour`, default 30) and `POST
+/owner-registrations` (`owners-per-hour`, default 10 - each one also notifies every admin). The Postman suite
+creates 9 and 2 per run from 127.0.0.1, so the defaults allow three runs an hour.
+
+**The public allowlist is checked against real endpoints.** `PUBLIC_ENDPOINT_GET/POST` are `public static` so
+`BookingAppBeApplicationTests.everyPublicPathIsARealEndpoint` can match every entry against the controller mappings
+Spring registered (`{var}` and `*` count as the same wildcard). An entry with nothing behind it is public by
+accident the day someone maps that path - it found `POST /storage/upload`, which no controller served.
+
 **Login hardening** (the API is reachable from the Internet through ngrok). `LoginThrottle` caps *failed*
 logins at 5 per username and 20 per client address in 15 minutes (`LOGIN_RATE_LIMITED`, 1021, 429); only
 `INCORRECT_ACCOUNT_OR_PASSWORD` counts, a success clears its username's counter, keys are bounded
@@ -618,8 +628,10 @@ still overloaded (`AI_OVERLOADED`, 1017) or out of quota (`AI_QUOTA_EXCEEDED`, 1
 (`gemini-3.8-flash > gemini-3.5-flash > gemini-2.5-flash`, search `gemini-3.5-flash-lite >
 gemini-2.5-flash-lite`; override with `AI_*_FALLBACK_MODELS`). Never switch models mid tool loop:
 signatures don't carry over. No key → `isEnabled()` false, `GET /ai/status` says so, endpoints throw
-`AI_UNAVAILABLE` (1015, 503). `AiRateLimiter` caps calls per account/IP in memory (`AI_RATE_LIMITED`,
-1016, 429). To test without a key, point `AI_BASE_URL` at a local stub that serves `/chat/completions`
+`AI_UNAVAILABLE` (1015, 503). `AiRateLimiter` caps calls per account/IP (`AI_RATE_LIMITED`, 1016, 429); it is a
+thin wrapper over `security/RequestRateLimiter`, the shared sliding window whose map is bounded (`MAX_KEYS`; when
+still full after dropping idle keys, a *new* key is refused) - the old limiter kept every key forever, and every
+client address was a new key. To test without a key, point `AI_BASE_URL` at a local stub that serves `/chat/completions`
 (or `/v1/messages` for anthropic); there is no real-model test in the repo.
 
 ### Payments
