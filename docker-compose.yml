@@ -32,6 +32,14 @@ services:
         condition: service_healthy
     ports:
       - "80:8080"
+    # Cùng endpoint readiness với Kubernetes: "healthy" nghĩa là nối được database, không chỉ là
+    # tiến trình còn chạy. Image alpine có sẵn wget của busybox, không cần cài curl.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/booking-app/api/v1/actuator/health/readiness | grep -q UP"]
+      interval: 15s
+      timeout: 6s
+      start_period: 120s
+      retries: 3
     environment:
       PORT: ${PORT:-8080}
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:mysql://booking-db:3306/booking_app_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh}

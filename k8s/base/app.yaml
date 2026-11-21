@@ -50,6 +50,9 @@ spec:
       # Secret này tạo bằng k8s/setup-argocd.ps1 từ một Deploy Token có quyền read_registry.
       imagePullSecrets:
         - name: gitlab-registry
+      # Thời gian kubelet chờ sau SIGTERM rồi mới giết cứng. Phải lớn hơn
+      # spring.lifecycle.timeout-per-shutdown-phase (20 giây) để graceful shutdown kịp xong.
+      terminationGracePeriodSeconds: 30
       containers:
         - name: booking-app
           # Tên giả. Overlay thay bằng tên registry thật + tag; job bump của GitLab CI điền cả hai,

@@ -3,10 +3,17 @@ server:
   port: ${PORT:8080}
   servlet:
     context-path: /booking-app/api/v1
+  # Khi nhận SIGTERM (Kubernetes thay pod, docker stop), ngừng nhận request mới nhưng chờ các request
+  # đang chạy làm xong - một đơn đặt phòng đang ghi dở không bị cắt ngang. Mặc định là "immediate".
+  shutdown: graceful
 
 spring:
   application:
     name: booking_app
+  lifecycle:
+    # Chờ request đang chạy tối đa chừng này. Phải nhỏ hơn terminationGracePeriodSeconds của pod
+    # (30 giây, k8s/base/app.yaml), nếu không kubelet giết cứng trước khi Spring kịp xong.
+    timeout-per-shutdown-phase: 20s
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/booking_app_db}
     username: ${SPRING_DATASOURCE_USERNAME:}
