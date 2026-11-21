@@ -46,10 +46,15 @@ spec:
       labels:
         app: booking-app
     spec:
+      # Project GitLab là private nên Container Registry cũng private (GitLab không cho tách riêng).
+      # Secret này tạo bằng k8s/setup-argocd.ps1 từ một Deploy Token có quyền read_registry.
+      imagePullSecrets:
+        - name: gitlab-registry
       containers:
         - name: booking-app
-          # kustomize ghi đè tag ở overlay; CI sửa đúng dòng newTag đó.
-          image: ghcr.io/vanmo2003/booking_app:latest
+          # Tên giả. Overlay thay bằng tên registry thật + tag; job bump của GitLab CI điền cả hai,
+          # nên manifest không phải biết project nằm ở nhóm nào trên GitLab.
+          image: booking-app-image
           ports:
             - containerPort: 8080
           env:

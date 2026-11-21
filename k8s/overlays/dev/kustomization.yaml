@@ -7,8 +7,10 @@ resources:
   - ../../base
   - namespace.yaml
 
-# Dòng newTag dưới đây là thứ duy nhất CI sửa. Mỗi lần đẩy lên develop, workflow
-# chạy "kustomize edit set image" rồi commit lại, Argo CD thấy Git đổi và đồng bộ.
+# Khối images dưới đây là thứ duy nhất CI sửa. Mỗi lần đẩy lên develop, job bump chạy
+# "kustomize edit set image" rồi commit lại, Argo CD thấy Git đổi và đồng bộ.
+# Giá trị ban đầu là giữ chỗ; lần chạy CI đầu tiên sẽ ghi registry thật của GitLab vào.
 images:
-  - name: ghcr.io/vanmo2003/booking_app
-    newTag: latest
+  - name: booking-app-image
+    newName: registry.gitlab.com/CHUA-CO/booking_app
+    newTag: chua-build

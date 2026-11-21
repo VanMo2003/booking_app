@@ -1,9 +1,8 @@
 # Argo CD Application: cái nối giữa Git và cụm.
 #
-# Áp file này vào namespace argocd (một lần duy nhất):
-#   kubectl apply -n argocd -f k8s/argocd-application.yaml
-#
-# Repo là private, nên trước đó Argo CD phải có quyền đọc - xem k8s/README.md.
+# KHÔNG apply file này trực tiếp - __REPO_URL__ và __BRANCH__ là chỗ giữ. Chạy:
+#   powershell -ExecutionPolicy Bypass -File .\k8s\setup-argocd.ps1 -Project <nhom>/booking_app
+# Script điền địa chỉ repo GitLab, tạo quyền đọc repo và kéo image, rồi apply.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -16,9 +15,9 @@ spec:
   project: default
 
   source:
-    # SSH vi repo la private: Argo CD doc bang deploy key chi-doc, xem k8s/README.md.
-    repoURL: git@github.com:VanMo2003/booking_app.git
-    targetRevision: develop
+    # HTTPS + Deploy Token của GitLab (Secret "gitlab-repo" trong namespace argocd).
+    repoURL: __REPO_URL__
+    targetRevision: __BRANCH__
     path: k8s/overlays/dev
 
   destination:

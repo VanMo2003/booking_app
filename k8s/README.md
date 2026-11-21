@@ -1,18 +1,18 @@
 # Triển khai lên Kubernetes với Argo CD
 
-Vòng CI/CD theo kiểu GitOps: **Git là nguồn sự thật duy nhất**. GitHub Actions không hề gọi
+Vòng CI/CD theo kiểu GitOps: **Git là nguồn sự thật duy nhất**. GitLab CI không hề gọi
 `kubectl` — nó chỉ build image và sửa một dòng trong `k8s/`. Argo CD chạy *bên trong* cụm, tự kéo
 Git về và làm cho cụm khớp với Git.
 
 Đó không phải chi tiết vụn vặt: cụm minikube nằm trên máy cá nhân, không có địa chỉ công khai, nên
-GitHub có muốn đẩy vào cũng không với tới được. Kéo thay vì đẩy là cách duy nhất chạy được ở đây —
+GitLab có muốn đẩy vào cũng không với tới được. Kéo thay vì đẩy là cách duy nhất chạy được ở đây —
 và cũng là cách các cụm thật làm, vì không phải mở cổng quản trị cụm ra Internet.
 
 ```
 push develop
    │
    ├─ job test   ./mvnw test            (213 test, hỏng thì dừng tại đây)
-   ├─ job build  docker build + push    ghcr.io/vanmo2003/booking_app:<sha>
+   ├─ job build  docker build + push    registry.gitlab.com/<nhóm>/booking_app:<sha>
    └─ job bump   kustomize edit set image → commit "[skip ci]"
                                    │
                                    ▼
@@ -29,9 +29,11 @@ push develop
 | `base/mysql.yaml` | MySQL 8.4, một bản chạy, dữ liệu trên PVC 4Gi |
 | `base/app.yaml` | Deployment backend, Service, PVC uploads, ConfigMap, Ingress |
 | `base/kustomization.yaml` | Gộp hai file trên |
-| `overlays/dev/kustomization.yaml` | Namespace `booking-dev` + **dòng `newTag` mà CI sửa** |
-| `argocd-application.yaml` | Khai báo cho Argo CD: theo dõi repo nào, nhánh nào, thư mục nào |
-| `create-secret.ps1` | Tạo Secret trong cụm từ `.env` — chạy tay, không qua Git |
+| `overlays/dev/kustomization.yaml` | Namespace `booking-dev` + **khối `images` mà CI sửa** |
+| `argocd-application.yaml` | Mẫu Application cho Argo CD — có chỗ giữ, không apply trực tiếp |
+| `create-secret.ps1` | Tạo Secret của app trong cụm từ `.env` — chạy tay, không qua Git |
+| `setup-argocd.ps1` | Hỏi Deploy Token, cấp quyền đọc repo + kéo image, apply Application |
+| `../.gitlab-ci.yml` | Pipeline 3 job: test, build, bump |
 
 ## Vì sao khoá bí mật không nằm trong Git
 
@@ -58,43 +60,33 @@ kubectl apply -n argocd --server-side=true --force-conflicts -f https://raw.gith
 # 3. Tạo Secret của app từ .env
 powershell -ExecutionPolicy Bypass -File .\k8s\create-secret.ps1
 
-# 4. Cho Argo CD quyền đọc repo private (xem mục dưới), rồi:
-kubectl apply -n argocd -f k8s/argocd-application.yaml
+# 4. Sau khi pipeline GitLab chạy xanh lần đầu (xem mục dưới):
+powershell -ExecutionPolicy Bypass -File .\k8s\setup-argocd.ps1 -Project <nhom>/booking_app
 ```
 
-### Deploy key cho repo private
+### Hai token, hai việc khác nhau
 
-Argo CD cần đọc được `VanMo2003/booking_app`. Tạo một khoá SSH chỉ-đọc:
+| | Dùng ở đâu | Quyền | Tạo ở |
+|---|---|---|---|
+| **Deploy Token** | Trong cụm: Argo CD đọc repo, minikube kéo image | `read_repository`, `read_registry` | Project → Settings → Repository → Deploy tokens |
+| **`GITOPS_TOKEN`** | Trong job `bump` của CI: commit tag mới ngược vào repo | `write_repository` | Avatar → Edit profile → Access tokens (Personal) |
 
-```powershell
-ssh-keygen -t ed25519 -N '""' -C "argocd@minikube" -f argocd_deploy_key
-```
+Tách hai token là có chủ đích: thứ nằm trong cụm chỉ được **đọc**. Cụm bị lộ thì kẻ xấu đọc được
+code, nhưng không sửa được manifest để tự triển khai image của họ.
 
-Dán nội dung `argocd_deploy_key.pub` vào **GitHub → repo → Settings → Deploy keys → Add deploy key**.
-Đặt tên "Argo CD minikube" và **không** tích "Allow write access" — Argo CD chỉ đọc.
+Vì sao `GITOPS_TOKEN` không dùng `CI_JOB_TOKEN` có sẵn: token của job GitLab mặc định không được
+push vào repo. Nếu gói GitLab của bạn có *Project Access Token* thì dùng nó thay Personal Access Token
+(gắn với project chứ không với tài khoản), quyền `write_repository`, role Developer.
 
-Rồi nạp khoá riêng vào cụm:
+Biến `GITOPS_TOKEN` trong Settings → CI/CD → Variables: **Masked** bật, **Protected** tắt. Biến
+protected chỉ được đưa vào pipeline của nhánh protected, mà `develop` mặc định không protected —
+bật lên thì job `bump` sẽ báo thiếu token.
 
-```powershell
-kubectl create secret generic booking-app-repo -n argocd --from-literal=type=git --from-literal=url=git@github.com:VanMo2003/booking_app.git --from-file=sshPrivateKey=argocd_deploy_key --dry-run=client -o yaml | kubectl apply -f -
-kubectl label secret booking-app-repo -n argocd argocd.argoproj.io/secret-type=repository --overwrite
-```
+### Vì sao image phải có `imagePullSecret`
 
-Xoá `argocd_deploy_key` trên máy sau khi nạp xong — cụm đã giữ bản sao rồi.
-
-### Image trên GHCR
-
-Package GHCR mặc định thừa hưởng chế độ riêng tư của repo. Sau lần build đầu tiên, vào
-**github.com/users/VanMo2003/packages → booking_app → Package settings → Change visibility → Public**.
-Làm vậy thì minikube kéo image không cần `imagePullSecret`.
-
-Muốn giữ package private thì phải thêm Secret kéo image:
-
-```powershell
-kubectl create secret docker-registry ghcr -n booking-dev --docker-server=ghcr.io --docker-username=VanMo2003 --docker-password=<PAT co quyen read:packages>
-```
-
-rồi thêm `imagePullSecrets: [{name: ghcr}]` vào pod spec trong `base/app.yaml`.
+Container Registry của GitLab đi theo chế độ hiển thị của project, không bật public riêng được.
+Project private thì image private, nên `base/app.yaml` khai báo `imagePullSecrets: gitlab-registry`
+và `setup-argocd.ps1` tạo Secret đó từ Deploy Token.
 
 ## Mở ứng dụng
 
@@ -148,9 +140,15 @@ pod cũ chết, hai pod cùng xin một PVC — pod mới kẹt `Pending` vĩnh 
 startupProbe thì `livenessProbe` tính ngay từ giây đầu và kubelet giết pod giữa lúc đang khởi động,
 lặp `CrashLoopBackOff` mãi.
 
-**`paths-ignore: k8s/**` trong workflow.** Job `bump` tự commit vào `k8s/`. Không lọc thì commit đó
-kích hoạt lại workflow, build lại, commit lại — vòng lặp vô tận. `[skip ci]` trong thông điệp commit
-là lớp chặn thứ hai.
+**`[skip ci]` và `-o ci.skip`.** Job `bump` tự commit vào `k8s/`. Không chặn thì commit đó kích hoạt
+lại pipeline, build lại, commit lại — vòng lặp vô tận. Có hai lớp chặn: `[skip ci]` trong thông điệp
+commit và push option `ci.skip`.
+
+**`resource_group: bump-develop`.** Hai lần push sát nhau sinh hai job `bump` cùng sửa một khối
+`images`. Chạy song song thì lần sau rebase vào lần trước và xung đột. `resource_group` xếp hàng chúng.
+
+**Tên image giả `booking-app-image`.** Manifest không ghi tên registry; job `bump` điền cả `newName`
+lẫn `newTag` từ `CI_REGISTRY_IMAGE` của GitLab. Đổi nhóm hay đổi tên project không phải sửa `k8s/`.
 
 ## Lệnh hay dùng
 
