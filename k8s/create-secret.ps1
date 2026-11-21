@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Tạo Secret booking-app-secrets trong namespace booking-dev từ file .env.
+    Tạo Secret booking-app-secrets (từ file .env) và ngrok-authtoken (từ NGROK_AUTHTOKEN trong .env
+    hoặc %LOCALAPPDATA%\ngrok\ngrok.yml) trong namespace booking-dev.
 
 .DESCRIPTION
     Khoá bí mật KHÔNG nằm trong Git, nên Argo CD không quản Secret này - nó chỉ quản
@@ -70,6 +71,30 @@ $args2 += @('--dry-run=client', '-o', 'yaml')
 # PowerShell 5.1 coi mọi dòng stderr của lệnh ngoài là lỗi nghiêm trọng - 2>$null không cứu được.
 kubectl create namespace $Namespace --dry-run=client -o yaml | kubectl apply -f - | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Khong tao duoc namespace $Namespace" }
+
+# Secret ngrok-authtoken cho pod ngrok (base/ngrok.yaml). Token lấy từ NGROK_AUTHTOKEN trong .env,
+# không có thì từ file cấu hình của ngrok.exe trên máy (%LOCALAPPDATA%\ngrok\ngrok.yml). Làm trước
+# booking-app-secrets vì nhánh dưới có thể "exit 0" sớm khi Secret đó đã tồn tại.
+$ngrokToken = $env2['NGROK_AUTHTOKEN']
+$ngrokYml = Join-Path $env:LOCALAPPDATA 'ngrok\ngrok.yml'
+if ([string]::IsNullOrWhiteSpace($ngrokToken) -and (Test-Path $ngrokYml)) {
+    foreach ($line in Get-Content $ngrokYml) {
+        if ($line -match '^\s*authtoken:\s*"?([^"\s]+)"?') { $ngrokToken = $Matches[1]; break }
+    }
+}
+$ngrokExisting = kubectl get secret ngrok-authtoken -n $Namespace --ignore-not-found -o name 2>$null
+if ($ngrokExisting -and -not $Force) {
+    Write-Host "Secret ngrok-authtoken da co. Them -Force de ghi de." -ForegroundColor Yellow
+} elseif ([string]::IsNullOrWhiteSpace($ngrokToken)) {
+    Write-Host "Khong tim thay authtoken ngrok (NGROK_AUTHTOKEN trong .env hoac $ngrokYml) - pod ngrok se khong chay." -ForegroundColor Yellow
+} else {
+    $ngrokYaml = kubectl create secret generic ngrok-authtoken -n $Namespace "--from-literal=NGROK_AUTHTOKEN=$ngrokToken" --dry-run=client -o yaml
+    if ($LASTEXITCODE -ne 0) { throw 'kubectl create secret ngrok-authtoken that bai' }
+    $ngrokYaml | kubectl apply -n $Namespace -f - | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'kubectl apply ngrok-authtoken that bai' }
+    Write-Host "Da tao secret ngrok-authtoken trong namespace $Namespace" -ForegroundColor Green
+}
+$ngrokToken = $null
 
 if (-not $Force) {
     $existing = kubectl get secret booking-app-secrets -n $Namespace --ignore-not-found -o name 2>$null

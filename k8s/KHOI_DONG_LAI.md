@@ -3,8 +3,9 @@
 Làm theo thứ tự từ trên xuống mỗi lần bật máy. Mọi lệnh chạy trong **PowerShell** — dấu nhắc phải là
 `PS ...>`. Nếu thấy `C:\Users\...>` (không có `PS`) là đang ở Command Prompt, gõ `powershell` để chuyển.
 
-Mọi thứ đã cài một lần (Argo CD, Secret, runner, token) đều **còn nguyên sau khi tắt máy**. Mỗi lần bật
-máy chỉ cần bật lại các tiến trình, không cài lại gì.
+Mọi thứ đã cài một lần (Argo CD, Secret, runner, token, domain ngrok) đều **còn nguyên sau khi tắt
+máy**. Mỗi lần bật máy chỉ cần bật lại các tiến trình, không cài lại gì. Pod `ngrok` (URL public) nằm
+trong cụm nên **tự chạy lại cùng minikube** — không phải mở cửa sổ nào cho nó.
 
 ---
 
@@ -16,7 +17,7 @@ Dễ nhầm nhất là gọi nhầm cổng rồi thắc mắc sao dữ liệu kh
 |---|---|---|
 | IntelliJ | `http://localhost:8080/booking-app/api/v1` | MySQL cài trên Windows, cổng 3306 |
 | Docker Compose | `http://localhost/booking-app/api/v1` | MySQL trong container `booking-db`, cổng 3307 |
-| **Kubernetes (file này)** | `http://localhost:8090/booking-app/api/v1` *(qua port-forward)* | MySQL trong cụm minikube |
+| **Kubernetes (file này)** | `https://cymbiform-dotty-unabsorbable.ngrok-free.dev/booking-app/api/v1` *(public, máy nào cũng gọi được)* hoặc `http://localhost:8090/booking-app/api/v1` *(qua port-forward)* | MySQL trong cụm minikube |
 
 ---
 
@@ -71,7 +72,7 @@ Chờ đủ **7 pod `Running`**. Chạy lại lệnh vài lần nếu chưa đ�
 kubectl get pods -n booking-dev -w
 ```
 
-Chờ cả `mysql-...` và `booking-app-...` đều `1/1 Running`, rồi bấm `Ctrl+C`.
+Chờ cả `mysql-...`, `booking-app-...` và `ngrok-...` đều `1/1 Running`, rồi bấm `Ctrl+C`.
 
 Trong lúc chờ, app có thể báo `0/1 Running` hoặc vài lần `RESTARTS` — bình thường, vì nó khởi động trước
 khi MySQL sẵn sàng. Chỉ lo khi kẹt quá 5 phút (xem mục *Khi có sự cố* bên dưới).
@@ -99,7 +100,28 @@ docker start gitlab-runner
 Trên GitLab, **booking_app → Settings → CI/CD → Runners**: runner `booking-app-local` phải có chấm
 xanh. Runner tắt thì pipeline nằm chờ mãi ở trạng thái *pending*.
 
-## Bước 6 — Mở cổng vào cụm
+## Bước 6 — Kiểm tra URL public (ngrok)
+
+Pod `ngrok` tự kết nối lại với domain cố định khi cụm bật. Xem nó đã lên chưa:
+
+```powershell
+kubectl logs -n booking-dev deploy/ngrok | Select-String "started tunnel|lvl=eror"
+```
+
+Phải có dòng `started tunnel ... url=https://cymbiform-dotty-unabsorbable.ngrok-free.dev`. Có dòng
+`lvl=eror` thì xem bảng *Khi có sự cố*. Pod ngrok gọi thẳng Service `booking-app` trong cụm, nên **không
+cần** `minikube tunnel` hay sửa file `hosts`.
+
+Muốn tunnel nối lại ngay (ví dụ vừa đổi mạng Wi-Fi):
+
+```powershell
+kubectl rollout restart deploy/ngrok -n booking-dev
+```
+
+## Bước 7 — Mở cổng vào cụm
+
+Chỉ cần cho giao diện Argo CD. Cửa sổ 3 (API qua `localhost:8090`) là **tuỳ chọn** — URL public ở bước 6
+đã đủ để gọi API; port-forward chỉ tiện khi muốn gọi nhanh mà không qua Internet.
 
 Mỗi lệnh dưới đây chạy liên tục — **mỗi lệnh một cửa sổ PowerShell riêng**, để nguyên cửa sổ đó suốt
 lúc làm việc. Mở cửa sổ mới: phím Windows → gõ `powershell` → Enter.
@@ -118,9 +140,15 @@ kubectl port-forward -n booking-dev svc/booking-app 8090:80
 
 Phải thấy `Forwarding from 127.0.0.1:...`. Đóng cửa sổ là mất cổng.
 
-## Bước 7 — Kiểm tra mọi thứ chạy đúng
+## Bước 8 — Kiểm tra mọi thứ chạy đúng
 
-Quay về cửa sổ đầu tiên:
+Quay về cửa sổ đầu tiên. Gọi qua URL public — đi được đường này nghĩa là cả app lẫn ngrok đều ổn:
+
+```powershell
+curl.exe https://cymbiform-dotty-unabsorbable.ngrok-free.dev/booking-app/api/v1/version
+```
+
+Các lệnh bên dưới dùng `localhost:8090`; không mở cửa sổ 3 thì thay bằng URL public ở trên.
 
 ```powershell
 curl.exe http://localhost:8090/booking-app/api/v1/version
@@ -157,7 +185,12 @@ Nếu chưa đổi mật khẩu, lấy mật khẩu ban đầu bằng:
 Nên đổi mật khẩu trong **User Info → Update Password**, rồi xoá mật khẩu ban đầu khỏi cụm:
 `kubectl delete secret argocd-initial-admin-secret -n argocd`.
 
-**Postman:** đặt `baseUrl` thành `http://localhost:8090/booking-app/api/v1`.
+**Postman / app Flutter / máy khác:** đặt `baseUrl` thành
+`https://cymbiform-dotty-unabsorbable.ngrok-free.dev/booking-app/api/v1`. Mở URL này bằng trình duyệt,
+lần đầu ngrok có thể hiện trang cảnh báo — bấm *Visit Site*; Postman, curl và app mobile không bị.
+
+Callback VNPay và link trong email (`VNPAY_RETURN_URL`, `APP_PUBLIC_URL` trong `base/app.yaml`) cũng trỏ
+về domain này, nên chỉ chạy đúng khi pod `ngrok` đang lên.
 
 ---
 
@@ -207,7 +240,8 @@ GitLab sẽ bỏ qua cả pipeline.
 
 Không bắt buộc, nhưng giúp lần bật sau sạch hơn:
 
-1. Đóng các cửa sổ port-forward (`Ctrl+C`).
+1. Đóng các cửa sổ port-forward (`Ctrl+C`). URL public sẽ tắt theo cụm ở bước 2 — máy khác gọi vào sẽ
+   nhận lỗi *endpoint is offline* cho tới lần bật sau.
 2. Tắt cụm (dữ liệu MySQL và mọi thứ trong cụm vẫn giữ nguyên):
 
 ```powershell
@@ -239,6 +273,12 @@ từ đầu theo `k8s/README.md`.
 | Port-forward báo `address already in use` | Cửa sổ port-forward cũ vẫn mở | Đóng cửa sổ cũ, hoặc đổi số cổng bên trái (`8091:80`) |
 | `git push` bị từ chối (`rejected ... fetch first`) | Bot vừa đẩy commit | `git pull --rebase origin develop` rồi push lại |
 | Máy chậm, quạt kêu to | Docker Compose cũng đang chạy | Nếu không dùng: `docker compose --env-file .env.docker down` |
+| URL ngrok trả `ERR_NGROK_3200` / *endpoint is offline* | Pod `ngrok` chưa lên, hoặc cụm đang tắt | Bước 3–4, rồi bước 6 |
+| URL ngrok trả `502 Bad Gateway` | ngrok lên nhưng app chưa `1/1 Ready` | Chờ pod `booking-app-...` Ready (bước 4) |
+| Log ngrok báo `ERR_NGROK_334` (*already online*) | Domain đang bị một ngrok khác giữ — ví dụ đang chạy `ngrok.exe` trên Windows hoặc máy khác cùng tài khoản | Tắt ngrok kia, rồi `kubectl rollout restart deploy/ngrok -n booking-dev` |
+| Log ngrok báo `ERR_NGROK_121` (*agent version too old*) | ngrok yêu cầu bản mới hơn image trong `base/ngrok.yaml` | Nâng tag image `ngrok/ngrok:...` trong `base/ngrok.yaml`, commit, push |
+| Log ngrok báo `authentication failed` / `ERR_NGROK_105` | Authtoken sai hoặc đã reset trên dashboard | Lấy token mới ở dashboard.ngrok.com, chạy `create-secret.ps1 -Force`, rồi restart `deploy/ngrok` |
+| Pod `ngrok-...` báo `CreateContainerConfigError` | Thiếu Secret `ngrok-authtoken` (cụm mới dựng lại) | `powershell -ExecutionPolicy Bypass -File .\k8s\create-secret.ps1` |
 
 Xem log của app bất cứ lúc nào:
 
