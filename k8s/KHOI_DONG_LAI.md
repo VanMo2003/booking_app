@@ -7,6 +7,11 @@ Mọi thứ đã cài một lần (Argo CD, Secret, runner, token, domain ngrok)
 máy**. Mỗi lần bật máy chỉ cần bật lại các tiến trình, không cài lại gì. Pod `ngrok` (URL public) nằm
 trong cụm nên **tự chạy lại cùng minikube** — không phải mở cửa sổ nào cho nó.
 
+> **Ngrok hiện đang TẮT** (`replicas: 0` trong `k8s/base/ngrok.yaml`): khi tunnel mở, 9/14 tài khoản —
+> gồm `admin123`/`admin123` — đăng nhập được từ Internet bằng mật khẩu có sẵn trong repo, và khoá ký JWT
+> của cụm là khoá từng nằm công khai trong `docker-compose.yml`. Trước khi bật lại, làm đủ ba việc ở mục
+> *Ngrok đang TẮT* trong [`README.md`](README.md). Trong lúc tắt, bỏ qua bước 6 và dòng `ngrok-...` ở bước 4.
+
 ---
 
 ## Ba cách chạy backend trên máy này
@@ -101,6 +106,8 @@ Trên GitLab, **booking_app → Settings → CI/CD → Runners**: runner `bookin
 xanh. Runner tắt thì pipeline nằm chờ mãi ở trạng thái *pending*.
 
 ## Bước 6 — Kiểm tra URL public (ngrok)
+
+*Bỏ qua bước này khi ngrok đang tắt — xem ghi chú ở đầu file.*
 
 Pod `ngrok` tự kết nối lại với domain cố định khi cụm bật. Xem nó đã lên chưa:
 
