@@ -695,6 +695,15 @@ new `create()` that takes a `*Id` field, check whether the mapper actually wires
 explicit `@Mapping(source=..., target=...)` or manual `entity.setX(...)` in the service) rather than
 assuming it does.
 
+### `hotels.status` is stored by position
+
+`Hotel.status` is the one enum column without `@Enumerated(STRING)`: `hotels.status` holds 0/1/2 (a `tinyint` with
+a CHECK), every other enum column holds the name. Reordering `HotelStatus`, or inserting a value anywhere but at
+the end, silently changes the status of every hotel in every database - no error. Switching to `STRING` is a data
+migration in each database first (ddl-auto=update will not convert the column). `HotelStatusOrderTest` pins both
+the order and the mapping, so either change fails the build with that explanation. Seed SQL must insert `0`, not
+`'AVAILABLE'`.
+
 ### Walk-in guests
 
 `Customer.account` is **optional**. A guest who books at the front desk gets a profile with just
