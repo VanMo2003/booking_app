@@ -18,7 +18,7 @@ spec:
   # TẠM TẮT (0). Khi bật tunnel, 9/14 tài khoản trong DB của cụm - gồm admin123/admin123 và cả 4
   # quản lý cơ sở - dùng mật khẩu có sẵn trong repo hoặc mật khẩu phổ biến, đăng nhập được từ
   # Internet. Đổi mật khẩu các tài khoản đó trước, rồi đặt lại 1 và push.
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
