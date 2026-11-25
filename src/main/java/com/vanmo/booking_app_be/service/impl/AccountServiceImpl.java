@@ -35,6 +35,7 @@ public class AccountServiceImpl implements AccountService {
     private final AccountMapper accountMapper;
     private final PasswordEncoder passwordEncoder;
     private final AccessGuard accessGuard;
+    private final com.vanmo.booking_app_be.security.RequestRateLimiter rateLimiter;
 
     @Override
     public AccountResponse create(AccountCreateRequest req) {
@@ -99,6 +100,18 @@ public class AccountServiceImpl implements AccountService {
             entity.setLocked(!req.getStatus());
         }
         if (req.getPassword() != null) {
+            // Without this, whoever held a session - a phone left unlocked, a stolen token - could set a new
+            // password and keep the account for good.
+            if (req.getCurrentPassword() == null
+                    || !passwordEncoder.matches(req.getCurrentPassword(), entity.getPassword())) {
+                // Counted only on a miss, so guessing the current password from a held session stays slow.
+                rateLimiter.check(
+                        "password-change:" + entity.getId(),
+                        WRONG_CURRENT_PASSWORD_PER_HOUR,
+                        java.time.Duration.ofHours(1),
+                        ErrorCode.TOO_MANY_REQUESTS);
+                throw new AppException(ErrorCode.INCORRECT_ACCOUNT_OR_PASSWORD, "Mật khẩu hiện tại không đúng.");
+            }
             PasswordPolicy.require(entity.getUsername(), req.getPassword());
             entity.setPassword(passwordEncoder.encode(req.getPassword()));
             // Every session from before - a stolen phone's included - ends here; the holder signs in again.
@@ -138,6 +151,8 @@ public class AccountServiceImpl implements AccountService {
         deviceTokenRepository.deleteAllByAccountId(id);
         accountRepository.delete(entity);
     }
+
+    static final int WRONG_CURRENT_PASSWORD_PER_HOUR = 5;
 
     static final int USERNAME_MIN = 6;
     static final int USERNAME_MAX = 50;

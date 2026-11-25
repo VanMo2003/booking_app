@@ -36,7 +36,8 @@ class AccountPasswordChangeTest {
             mock(DeviceTokenRepository.class),
             new AccountMapperImpl(),
             bcrypt,
-            guard);
+            guard,
+            new com.vanmo.booking_app_be.security.RequestRateLimiter());
 
     @Test
     void theNewPasswordIsStoredHashedAndLogsIn() {
@@ -53,6 +54,7 @@ class AccountPasswordChangeTest {
 
         AccountUpdateRequest req = new AccountUpdateRequest();
         req.setPassword("new-strong-password");
+        req.setCurrentPassword("old-password");
         service.update("acc-1", req);
 
         assertThat(me.getPassword()).isNotEqualTo("new-strong-password").startsWith("$2");
@@ -78,5 +80,55 @@ class AccountPasswordChangeTest {
         service.update("acc-1", new AccountUpdateRequest());
 
         assertThat(me.getPassword()).isEqualTo(oldHash);
+    }
+
+    @Test
+    void aSessionAloneCannotSetANewPassword() {
+        String oldHash = bcrypt.encode("old-password");
+        Account me = Account.builder()
+                .id("acc-1")
+                .username("hotel1")
+                .password(oldHash)
+                .role(Role.HOTEL_OWNER)
+                .build();
+        when(guard.currentAccount()).thenReturn(me);
+        when(accounts.findById("acc-1")).thenReturn(Optional.of(me));
+
+        AccountUpdateRequest missing = new AccountUpdateRequest();
+        missing.setPassword("new-strong-password");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.update("acc-1", missing))
+                .isInstanceOf(com.vanmo.booking_app_be.exception.AppException.class);
+
+        AccountUpdateRequest wrong = new AccountUpdateRequest();
+        wrong.setPassword("new-strong-password");
+        wrong.setCurrentPassword("a-guess");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.update("acc-1", wrong))
+                .isInstanceOf(com.vanmo.booking_app_be.exception.AppException.class);
+
+        assertThat(me.getPassword()).isEqualTo(oldHash);
+    }
+
+    @Test
+    void guessingTheCurrentPasswordIsThrottled() {
+        Account me = Account.builder()
+                .id("acc-2")
+                .username("hotel2")
+                .password(bcrypt.encode("old-password"))
+                .role(Role.HOTEL_OWNER)
+                .build();
+        when(guard.currentAccount()).thenReturn(me);
+        when(accounts.findById("acc-2")).thenReturn(Optional.of(me));
+        AccountUpdateRequest wrong = new AccountUpdateRequest();
+        wrong.setPassword("new-strong-password");
+        wrong.setCurrentPassword("a-guess");
+
+        for (int i = 0; i < AccountServiceImpl.WRONG_CURRENT_PASSWORD_PER_HOUR; i++) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.update("acc-2", wrong))
+                    .extracting(e -> ((com.vanmo.booking_app_be.exception.AppException) e).getErrorCode())
+                    .isEqualTo(com.vanmo.booking_app_be.exception.ErrorCode.INCORRECT_ACCOUNT_OR_PASSWORD);
+        }
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.update("acc-2", wrong))
+                .extracting(e -> ((com.vanmo.booking_app_be.exception.AppException) e).getErrorCode())
+                .isEqualTo(com.vanmo.booking_app_be.exception.ErrorCode.TOO_MANY_REQUESTS);
     }
 }

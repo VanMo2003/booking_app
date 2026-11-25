@@ -75,7 +75,8 @@ class AccountLockTest {
                 mock(DeviceTokenRepository.class),
                 mapper,
                 new BCryptPasswordEncoder(4),
-                guard);
+                guard,
+                new com.vanmo.booking_app_be.security.RequestRateLimiter());
         Account admin = Account.builder().id("ad").role(Role.ADMIN).build();
         Account owner =
                 Account.builder().id("o").username("o").role(Role.HOTEL_OWNER).build();
@@ -187,10 +188,12 @@ class AccountLockTest {
                 mock(DeviceTokenRepository.class),
                 mapper,
                 new BCryptPasswordEncoder(4),
-                guard);
+                guard,
+                new com.vanmo.booking_app_be.security.RequestRateLimiter());
         Account me = Account.builder()
                 .id("c")
                 .username("guest_one")
+                .password(new BCryptPasswordEncoder(4).encode("old-pass-1"))
                 .role(Role.CUSTOMER)
                 .build();
         when(guard.currentAccount()).thenReturn(me);
@@ -199,6 +202,7 @@ class AccountLockTest {
 
         AccountUpdateRequest req = new AccountUpdateRequest();
         req.setPassword("a-much-better-one");
+        req.setCurrentPassword("old-pass-1");
         service.update("c", req);
 
         assertThat(me.getCredentialsChangedAt()).isNotNull();

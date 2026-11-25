@@ -223,6 +223,10 @@ stops with a message instead of silently using a public key (`SigningKeyCheckTes
 `ACCESS` (`AccessTokenOnlyTest`; folder 08 sends a refresh token as bearer and expects 401). The refresh token has the
 same subject and scope but lives 7 days, and it used to work as a bearer token on every endpoint.
 
+**A password change needs the current password** (`AccountUpdateRequest.currentPassword`, else 1008), and a wrong one
+counts against `WRONG_CURRENT_PASSWORD_PER_HOUR` (5) per account (`TOO_MANY_REQUESTS`): before, any held session
+could set a new password and keep the account for good (`AccountPasswordChangeTest`).
+
 **A password change ends every earlier session.** `AccountServiceImpl.update` stamps `Account.credentialsChangedAt`;
 `AccessGuard.currentAccount` refuses (401) a token issued before it and `refreshToken` will not renew one, so a stolen
 session dies with the password instead of living on for the refresh token's 7 days. The holder signs in again; the
