@@ -97,7 +97,7 @@ public class BookingServiceImpl implements BookingService {
         }
         if (req.getCheckinDate().isAfter(req.getCheckoutDate())
                 || req.getCheckinDate().isEqual(req.getCheckoutDate())) {
-            throw new IllegalArgumentException("Checkout date must be after checkin date");
+            throw new IllegalArgumentException("Ngày trả phòng phải sau ngày nhận phòng.");
         }
 
         roomRepository.lockForBooking(req.getRooms());
@@ -106,7 +106,7 @@ public class BookingServiceImpl implements BookingService {
                     bookingRoomRepository.existsRoomBooked(roomId, req.getCheckinDate(), req.getCheckoutDate());
 
             if (isBooked) {
-                throw new IllegalStateException("Room " + roomId + " is already booked in selected date range");
+                throw new IllegalStateException("Phòng mã " + roomId + " đã có khách trong khoảng ngày này.");
             }
         }
 
@@ -816,19 +816,19 @@ public class BookingServiceImpl implements BookingService {
         requireBookingEditor(booking);
 
         if (booking.getPaymentMethod() != PaymentMethod.VN_PAY) {
-            throw new IllegalStateException("This booking does not use VN_PAY");
+            throw new IllegalStateException("Đơn này không chọn thanh toán VNPay.");
         }
 
         if (booking.getPaymentStatus() == PaymentStatus.PAID) {
-            throw new IllegalStateException("Booking already paid");
+            throw new IllegalStateException("Đơn đã được thanh toán.");
         }
 
         if (booking.getBookingStatus() == BookingStatus.CANCELED) {
-            throw new IllegalStateException("Booking is cancelled, cannot retry payment");
+            throw new IllegalStateException("Đơn đã huỷ, không thanh toán lại được.");
         }
 
         if (booking.getBookingStatus() == BookingStatus.COMPLETED) {
-            throw new IllegalStateException("Booking is completed, cannot retry payment");
+            throw new IllegalStateException("Đơn đã hoàn tất, không thanh toán lại được.");
         }
 
         booking.setPaymentStatus(PaymentStatus.PENDING);

@@ -74,19 +74,19 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         if (booking.getPaymentMethod() != PaymentMethod.VN_PAY) {
-            throw new IllegalStateException("Booking does not use VN_PAY");
+            throw new IllegalStateException("Đơn này không chọn thanh toán VNPay.");
         }
 
         if (booking.getPaymentStatus() == PaymentStatus.PAID) {
-            throw new IllegalStateException("Booking already paid");
+            throw new IllegalStateException("Đơn đã được thanh toán.");
         }
 
         if (booking.getBookingStatus() == BookingStatus.CANCELED) {
-            throw new IllegalStateException("Booking is cancelled");
+            throw new IllegalStateException("Đơn đã huỷ, không thanh toán được.");
         }
 
         if (booking.getBookingStatus() == BookingStatus.COMPLETED) {
-            throw new IllegalStateException("Booking is completed");
+            throw new IllegalStateException("Đơn đã hoàn tất, không thanh toán được.");
         }
 
         if (booking.getPaymentStatus() == PaymentStatus.FAILED
