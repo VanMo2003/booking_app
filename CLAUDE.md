@@ -384,7 +384,8 @@ logging in and calling everything - and every staff account was created with `st
 builder ignores the DTO's `= true`, so that column cannot tell a lock from a normal account; it is now always true and
 unused. A locked account gets `ACCOUNT_LOCKED` (1026, 403) at login (after the password check), on refresh, from
 `AccessGuard.currentAccount` (so an unexpired token stops working at once), from `POST /ws/ticket` and the socket
-handshake; `currentAccountOrNull` treats it as anonymous. An admin account cannot be locked (`AccountLockTest`;
+handshake; `currentAccountOrNull` treats it as anonymous. `DELETE /employees/{id}` locks the staff login (it used to outlive the employee; deleting it would orphan
+`handledBy`). An admin account cannot be locked (`AccountLockTest`;
 folder 08 locks cust_two, checks the token and the login, and unlocks). The catalog (`/roomTypes`, `/positions`) is still
 managed by admins - and now enforced: their create/update/delete call `accessGuard.requireAdmin()`. Before, any
 signed-in account, a guest included, could create, rename or delete a room type or position shared by every hotel.

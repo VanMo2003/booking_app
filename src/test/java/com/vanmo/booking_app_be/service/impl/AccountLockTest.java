@@ -122,4 +122,31 @@ class AccountLockTest {
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.ACCOUNT_LOCKED);
     }
+
+    @Test
+    void removingAStaffMemberLocksTheirLogin() {
+        EmployeeRepository employees = mock(EmployeeRepository.class);
+        AccountRepository accounts = mock(AccountRepository.class);
+        EmployeeServiceImpl service = new EmployeeServiceImpl(
+                employees,
+                mock(com.vanmo.booking_app_be.mapper.EmployeeMapper.class),
+                accounts,
+                mock(HotelRepository.class),
+                mock(com.vanmo.booking_app_be.repository.PositionRepository.class),
+                mock(com.vanmo.booking_app_be.service.AccountService.class),
+                mock(AccountServiceImpl.class),
+                mock(AccessGuard.class));
+        Account login =
+                Account.builder().id("s").username("staff1").role(Role.STAFF).build();
+        com.vanmo.booking_app_be.entity.Employee staff = com.vanmo.booking_app_be.entity.Employee.builder()
+                .id(4L)
+                .account(login)
+                .hotel(com.vanmo.booking_app_be.entity.Hotel.builder().id(1L).build())
+                .build();
+        when(employees.findById(4L)).thenReturn(Optional.of(staff));
+
+        service.delete(4L);
+
+        assertThat(login.isLockedOut()).isTrue();
+    }
 }

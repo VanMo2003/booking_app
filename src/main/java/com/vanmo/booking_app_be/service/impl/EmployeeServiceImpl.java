@@ -115,6 +115,12 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + id));
         accessGuard.requireBranchManagerEditor(entity.getHotel().getId());
+        // The STAFF login used to outlive its employee record. Locked rather than deleted: bookings it took
+        // (handledBy) and the staff report still point at it, and an admin can still remove it.
+        if (entity.getAccount() != null) {
+            entity.getAccount().setLocked(true);
+            accountRepository.save(entity.getAccount());
+        }
         employeeRepository.delete(entity);
     }
 }
