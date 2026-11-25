@@ -57,10 +57,11 @@ public class AccountServiceImpl implements AccountService {
     }
 
     Account createAccount(AccountCreateRequest req) {
+        checkUsername(req.getUsername());
         PasswordPolicy.require(req.getUsername(), req.getPassword());
-        boolean checkUsername = accountRepository.existsByUsername(req.getUsername());
-        if (checkUsername) {
-            throw new ResourceNotFoundException("Account existed with username: " + req.getUsername());
+        if (accountRepository.existsByUsername(req.getUsername())) {
+            // Was a 404 "not found" for a name that very much exists.
+            throw new IllegalArgumentException("Tên đăng nhập này đã có người dùng, hãy chọn tên khác.");
         }
         Account entity = accountMapper.toEntity(req);
         entity.setPassword(passwordEncoder.encode(req.getPassword()));
@@ -134,5 +135,22 @@ public class AccountServiceImpl implements AccountService {
         notificationRepository.deleteAllByAccountId(id);
         deviceTokenRepository.deleteAllByAccountId(id);
         accountRepository.delete(entity);
+    }
+
+    static final int USERNAME_MIN = 6;
+    static final int USERNAME_MAX = 50;
+
+    /**
+     * The app's own rule (at least 6 characters, no spaces), now also the server's: customer sign-up took an empty
+     * name, one with spaces at either end - which then never matched at login - or a thousand characters.
+     */
+    static void checkUsername(String username) {
+        if (username == null || username.length() < USERNAME_MIN || username.length() > USERNAME_MAX) {
+            throw new IllegalArgumentException(
+                    "Tên đăng nhập dài từ " + USERNAME_MIN + " đến " + USERNAME_MAX + " ký tự.");
+        }
+        if (username.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalArgumentException("Tên đăng nhập không được có khoảng trắng.");
+        }
     }
 }

@@ -241,6 +241,10 @@ every start - any stored password that is not a bcrypt hash (`isBcrypt`) *is* th
 place (`hashPlaintextPasswords`) and the holder logs in with what they set. That runs before the well-known-password
 check, which can only judge bcrypt hashes (`AccountPasswordChangeTest`, `AccountMapperPasswordTest`).
 
+**Usernames** follow the app's rule on the server too (`AccountServiceImpl.checkUsername`: 6-50 characters, no
+whitespace; `UsernameRuleTest`) - customer sign-up took an empty name or one with a trailing space that then never
+matched at login. A taken name is a 400 (it was a 404 "not found").
+
 **Password policy** (`security/PasswordPolicy`, checked in `AccountServiceImpl.createAccount` and `update`, so
 customer sign-up, owner registration, a new staff login and a password change all go through it): at least 8
 characters, not the username, not on `COMMON` - `WEAK_PASSWORD` (1024) with the failed rule in Vietnamese. Before
