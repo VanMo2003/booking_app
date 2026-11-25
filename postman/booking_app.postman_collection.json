@@ -4934,6 +4934,53 @@
           ]
         },
         {
+          "name": "Claiming with the phone but the wrong name -> 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{walkInGuestToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/link-by-phone",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "link-by-phone"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"{{walkInPhone}}\",\n  \"fullName\": \"Nguoi La\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404 - a phone number alone no longer hands over a guest's profile', () =>",
+                  "    pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Guest claims their walk-in profile by phone",
           "request": {
             "method": "POST",
@@ -4959,7 +5006,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phoneNumber\": \"{{walkInPhone}}\"\n}",
+              "raw": "{\n  \"phoneNumber\": \"{{walkInPhone}}\",\n  \"fullName\": \"khach walk-in postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5010,7 +5057,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phoneNumber\": \"{{walkInPhone}}\"\n}",
+              "raw": "{\n  \"phoneNumber\": \"{{walkInPhone}}\",\n  \"fullName\": \"khach walk-in postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

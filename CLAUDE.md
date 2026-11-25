@@ -765,7 +765,11 @@ name/phone and no login account (`POST /customers` with no `accountId`, staff-or
 through the normal `POST /bookings`. `Booking.handledBy` records the staff/manager account that took
 the booking (null for customer self-service) and is what the staff-performance report groups by.
 If that guest later self-registers, `POST /customers/link-by-phone` attaches their new account to
-the *same* `Customer` row (matched on phone, unlinked rows only) instead of creating a duplicate;
+the *same* `Customer` row (matched on phone **and** the name given at the desk - accents, case and spacing aside,
+`CustomerServiceImpl.sameName`; unlinked rows only) instead of creating a duplicate. The phone alone used to hand
+the profile and every stay on it to whoever typed the number in; a wrong name answers 404 like an unknown number,
+so the endpoint never says which numbers are on file, and an old app build without `fullName` simply falls through
+to creating a new profile (`CustomerLinkNameTest`);
 `GET /customers/search?phoneNumber=` is the front-desk lookup that stops duplicates in the first
 place.
 

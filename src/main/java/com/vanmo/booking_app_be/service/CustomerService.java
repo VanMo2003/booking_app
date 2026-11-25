@@ -20,7 +20,7 @@ public interface CustomerService {
 
     List<CustomerResponse> searchByPhone(String phoneNumber);
 
-    CustomerResponse linkByPhone(String phoneNumber);
+    CustomerResponse linkByPhone(String phoneNumber, String fullName);
 
     void delete(Long id);
 }

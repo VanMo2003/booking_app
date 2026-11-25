@@ -54,7 +54,7 @@ public class CustomerController {
     /** A newly registered customer claims the walk-in profile staff created for them earlier. */
     @PostMapping("/link-by-phone")
     public ApiResponse<CustomerResponse> linkByPhone(@Valid @RequestBody CustomerLinkByPhoneRequest req) {
-        return ApiResponse.ok(customerService.linkByPhone(req.getPhoneNumber()));
+        return ApiResponse.ok(customerService.linkByPhone(req.getPhoneNumber(), req.getFullName()));
     }
 
     @PostMapping

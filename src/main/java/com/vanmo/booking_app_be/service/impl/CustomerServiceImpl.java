@@ -99,7 +99,7 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public CustomerResponse linkByPhone(String phoneNumber) {
+    public CustomerResponse linkByPhone(String phoneNumber, String fullName) {
         Account caller = accessGuard.currentAccount();
         if (caller.getRole() != Role.CUSTOMER) {
             throw new AppException(ErrorCode.UN_AUTHORIZED, "Only a customer account can claim a walk-in profile");
@@ -108,7 +108,11 @@ public class CustomerServiceImpl implements CustomerService {
             throw new AppException(ErrorCode.BAD_REQUEST, "This account already has a customer profile");
         }
 
+        // The phone number alone handed a walk-in guest's profile - name, hometown and every stay - to whoever typed
+        // it in. The name given at the desk must match too, and a wrong name reads exactly like an unknown number,
+        // so the endpoint does not tell anyone which numbers are on file.
         Customer walkIn = customerRepository.findAllByPhoneNumberAndAccountIsNull(phoneNumber).stream()
+                .filter(c -> sameName(c.getFullName(), fullName))
                 .findFirst()
                 .orElseThrow(
                         () -> new ResourceNotFoundException("No unlinked walk-in profile with phone=" + phoneNumber));
@@ -150,6 +154,22 @@ public class CustomerServiceImpl implements CustomerService {
 
     private void requireCustomerAccess(Customer customer, boolean write) {
         checkCustomerAccess(accessGuard.currentAccount(), customer, write);
+    }
+
+    /** Names as people type them: accents, case and spacing do not count. A missing name never matches. */
+    static boolean sameName(String recorded, String typed) {
+        String a = foldName(recorded);
+        return !a.isEmpty() && a.equals(foldName(typed));
+    }
+
+    private static String foldName(String name) {
+        if (name == null) {
+            return "";
+        }
+        String n = java.text.Normalizer.normalize(
+                        name.replace('đ', 'd').replace('Đ', 'D'), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        return n.trim().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
     }
 
     static void checkProfileOwner(Account caller, Account target, boolean alreadyHasProfile) {

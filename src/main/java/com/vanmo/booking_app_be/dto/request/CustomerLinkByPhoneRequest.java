@@ -15,4 +15,7 @@ public class CustomerLinkByPhoneRequest {
 
     @NotBlank
     String phoneNumber;
+
+    /** The name given at the front desk. Must match (accents and case aside), or the profile is "not found". */
+    String fullName;
 }
