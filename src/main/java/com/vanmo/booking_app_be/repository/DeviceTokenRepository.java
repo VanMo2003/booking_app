@@ -29,4 +29,7 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, Long> 
     @Modifying
     @Query("delete from DeviceToken d where d.account.id = :accountId")
     int deleteAllByAccountId(@Param("accountId") String accountId);
+
+    /** An account's devices, most recently registered first - the cap keeps the head of this list. */
+    List<DeviceToken> findByAccount_IdOrderByOnUpdateDescIdDesc(String accountId);
 }

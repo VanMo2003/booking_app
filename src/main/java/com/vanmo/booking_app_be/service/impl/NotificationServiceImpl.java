@@ -184,8 +184,16 @@ public class NotificationServiceImpl implements NotificationService {
                 .orElseGet(() -> DeviceToken.builder().token(token).build());
         device.setAccount(current);
         device.setPlatform(req.getPlatform());
-        deviceTokenRepository.save(device);
+        deviceTokenRepository.saveAndFlush(device);
+        // Any string is accepted as a token, and every push goes to all of an account's tokens - so with no cap one
+        // account could make each notification fan out to thousands of FCM calls. Old phones drop off the end.
+        List<DeviceToken> devices = deviceTokenRepository.findByAccount_IdOrderByOnUpdateDescIdDesc(current.getId());
+        if (devices.size() > MAX_DEVICES_PER_ACCOUNT) {
+            deviceTokenRepository.deleteAll(devices.subList(MAX_DEVICES_PER_ACCOUNT, devices.size()));
+        }
     }
+
+    static final int MAX_DEVICES_PER_ACCOUNT = 10;
 
     @Override
     public void unregisterDevice(String token) {

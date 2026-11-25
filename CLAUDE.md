@@ -400,7 +400,8 @@ signed-in account, a guest included, could create, rename or delete a room type 
 - Push goes out through the FCM HTTP v1 API (`FcmPushNotificationSender`, service-account auth via
   `google-auth-library-oauth2-http`) to the account's `DeviceToken`s, which the app registers with
   `POST /notifications/devices` and removes with `DELETE /notifications/devices?token=` before
-  logout. Without `FIREBASE_CREDENTIALS` the sender is disabled and only the inbox works; tokens FCM
+  logout. An account keeps at most `NotificationServiceImpl.MAX_DEVICES_PER_ACCOUNT` (10) tokens, newest
+  first (`DeviceTokenCapTest`): any string is accepted as a token and every push goes to all of them. Without `FIREBASE_CREDENTIALS` the sender is disabled and only the inbox works; tokens FCM
   reports as unregistered are deleted. Every message carries a `notification` block (the OS shows it
   while the app is in the background or killed - no Dart background handler needed), `android.priority:
   high` and `android.notification.channel_id = booking_app_alerts`, the high-importance channel the
