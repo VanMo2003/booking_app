@@ -328,10 +328,11 @@ public class BookingServiceImpl implements BookingService {
                 bookingRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
         requireBookingEditor(booking);
         requireBranchSide("xác nhận hay hoàn tất đơn");
+        // These answered 404 "not found" for a booking that was found - in a state the step does not apply to.
         if (booking.getBookingStatus().equals(BookingStatus.COMPLETED)) {
-            throw new ResourceNotFoundException("Booking already completed");
+            throw invalidBooking("Đơn đã hoàn tất.");
         } else if (booking.getBookingStatus().equals(BookingStatus.CANCELED)) {
-            throw new ResourceNotFoundException("Booking already cancelled");
+            throw invalidBooking("Đơn đã huỷ.");
         } else {
             booking.setBookingStatus(BookingStatus.CONFIRMED);
         }
@@ -360,7 +361,11 @@ public class BookingServiceImpl implements BookingService {
                             "Phòng này thuộc đơn tour #" + tour.getId() + ". Huỷ đơn tour để huỷ cả phòng.");
                 });
         if (booking.getBookingStatus().equals(BookingStatus.COMPLETED)) {
-            throw new ResourceNotFoundException("Booking already completed");
+            throw invalidBooking("Đơn đã hoàn tất, không huỷ được.");
+        } else if (booking.getBookingStatus().equals(BookingStatus.CANCELED)) {
+            // Cancelling again overwrote who cancelled and when - the cancellation report's side and lead time - and
+            // told the guest a second time.
+            throw invalidBooking("Đơn đã huỷ.");
         } else {
             booking.setBookingStatus(BookingStatus.CANCELED);
             booking.setCanceledAt(new Date());
@@ -399,7 +404,9 @@ public class BookingServiceImpl implements BookingService {
         requireBookingEditor(booking);
         requireBranchSide("xác nhận hay hoàn tất đơn");
         if (booking.getBookingStatus().equals(BookingStatus.CANCELED)) {
-            throw new ResourceNotFoundException("Booking already cancelled");
+            throw invalidBooking("Đơn đã huỷ.");
+        } else if (booking.getBookingStatus().equals(BookingStatus.COMPLETED)) {
+            throw invalidBooking("Đơn đã hoàn tất.");
         } else {
             booking.setBookingStatus(BookingStatus.COMPLETED);
         }

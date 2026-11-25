@@ -347,4 +347,45 @@ class BookingTamperingTest {
         when(accessGuard.currentAccount()).thenReturn(staffAccount);
         service.create(request(101L, null, null));
     }
+
+    private Booking stored(BookingStatus status) {
+        Booking booking = Booking.builder()
+                .id(77L)
+                .hotel(hotel)
+                .customer(guest)
+                .bookingStatus(status)
+                .bookingRooms(new java.util.HashSet<>())
+                .bookingServices(new java.util.HashSet<>())
+                .build();
+        when(bookingRepository.findById(77L)).thenReturn(Optional.of(booking));
+        when(tourBookingRepository.findFirstByBooking_IdAndStatusIn(any(), any()))
+                .thenReturn(Optional.empty());
+        return booking;
+    }
+
+    @Test
+    void aCancelledBookingIsNotCancelledAgain() {
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        Booking booking = stored(BookingStatus.CANCELED);
+        booking.setCanceledBy(com.vanmo.booking_app_be.entity.enums.ChatSide.CUSTOMER);
+
+        assertThatThrownBy(() -> service.cancelBooking(77L))
+                .isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        // The guest's own cancellation stays on record as theirs.
+        assertThat(booking.getCanceledBy()).isEqualTo(com.vanmo.booking_app_be.entity.enums.ChatSide.CUSTOMER);
+    }
+
+    @Test
+    void aBookingInTheWrongStateIsA400NotA404() {
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        stored(BookingStatus.COMPLETED);
+        assertThatThrownBy(() -> service.completeBooking(77L))
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> service.confirmBooking(77L))
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+    }
 }
