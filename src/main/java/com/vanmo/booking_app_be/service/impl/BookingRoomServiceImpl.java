@@ -12,6 +12,7 @@ import com.vanmo.booking_app_be.exception.ResourceNotFoundException;
 import com.vanmo.booking_app_be.mapper.BookingRoomMapper;
 import com.vanmo.booking_app_be.repository.BookingRepository;
 import com.vanmo.booking_app_be.repository.BookingRoomRepository;
+import com.vanmo.booking_app_be.repository.RoomRepository;
 import com.vanmo.booking_app_be.security.AccessGuard;
 import com.vanmo.booking_app_be.service.BookingRoomService;
 
@@ -23,6 +24,7 @@ public class BookingRoomServiceImpl implements BookingRoomService {
 
     private final BookingRoomRepository bookingRoomRepository;
     private final BookingRepository bookingRepository;
+    private final RoomRepository roomRepository;
     private final BookingRoomMapper bookingRoomMapper;
     private final AccessGuard accessGuard;
 
@@ -39,6 +41,18 @@ public class BookingRoomServiceImpl implements BookingRoomService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Booking not found id=" + req.getBooking().getId()));
         accessGuard.requireBranchEditor(booking.getHotel().getId());
+        // The guard only covered the booking: staff of one branch could hang another branch's phòng on it -
+        // and a room taken that way shows as booked on the other branch's calendar.
+        if (req.getRoom() == null || req.getRoom().getId() == null) {
+            throw new IllegalArgumentException("Thiếu phòng.");
+        }
+        var item = roomRepository
+                .findById(req.getRoom().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phòng này."));
+        requireSameBranch(
+                booking.getHotel().getId(),
+                item.getHotel() == null ? null : item.getHotel().getId());
+        req.setRoom(item);
         BookingRoom entity = createBookingRoom(req);
         return bookingRoomMapper.toResponse(entity);
     }
@@ -82,5 +96,11 @@ public class BookingRoomServiceImpl implements BookingRoomService {
                 .orElseThrow(() -> new ResourceNotFoundException("BookingRoom not found id=" + id));
         accessGuard.requireBranchManagerEditor(entity.getBooking().getHotel().getId());
         bookingRoomRepository.delete(entity);
+    }
+
+    static void requireSameBranch(Long bookingHotelId, Long itemHotelId) {
+        if (bookingHotelId == null || !bookingHotelId.equals(itemHotelId)) {
+            throw new IllegalArgumentException("Chỉ thêm được phòng của chính cơ sở nhận đơn.");
+        }
     }
 }

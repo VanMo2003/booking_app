@@ -335,7 +335,9 @@ room images, amenities (and room-amenity links), services and staff (`POST /empl
 login) go through `AccessGuard.requireBranchEditor` / `requireBranchManagerEditor`, which reject
 `ADMIN` with `ADMIN_READ_ONLY` (1012). Bookings and their `/bookingRooms` / `/bookingServices` lines
 are the same: admins read them but can't create, edit, confirm, cancel, complete, pay or delete
-them. In `AccountServiceImpl`, an admin can only lock/unlock an
+them. The direct `POST /bookingRooms` / `/bookingServices` also require the room or service to belong to the
+booking's branch (`requireSameBranch`, `BookingLineBranchTest`) - the guard used to look only at the booking, so a
+branch could block another branch's room on its calendar. In `AccountServiceImpl`, an admin can only lock/unlock an
 account (`status`); role changes are rejected for everyone, password changes are allowed only for
 the account holder, and `GET /accounts` / `DELETE /accounts/{id}` are admin-only (delete also removes
 the account's notifications and device tokens). The catalog (`/roomTypes`, `/positions`) is still

@@ -12,6 +12,7 @@ import com.vanmo.booking_app_be.exception.ResourceNotFoundException;
 import com.vanmo.booking_app_be.mapper.BookingServiceMapper;
 import com.vanmo.booking_app_be.repository.BookingRepository;
 import com.vanmo.booking_app_be.repository.BookingServiceRepository;
+import com.vanmo.booking_app_be.repository.ServiceRepository;
 import com.vanmo.booking_app_be.security.AccessGuard;
 import com.vanmo.booking_app_be.service.BookingServiceService;
 
@@ -23,6 +24,7 @@ public class BookingServiceServiceImpl implements BookingServiceService {
 
     private final BookingServiceRepository bookingServiceRepository;
     private final BookingRepository bookingRepository;
+    private final ServiceRepository serviceRepository;
     private final BookingServiceMapper bookingServiceMapper;
     private final AccessGuard accessGuard;
 
@@ -39,6 +41,18 @@ public class BookingServiceServiceImpl implements BookingServiceService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Booking not found id=" + req.getBooking().getId()));
         accessGuard.requireBranchEditor(booking.getHotel().getId());
+        // The guard only covered the booking: staff of one branch could hang another branch's dịch vụ on it -
+        // and a room taken that way shows as booked on the other branch's calendar.
+        if (req.getService() == null || req.getService().getId() == null) {
+            throw new IllegalArgumentException("Thiếu dịch vụ.");
+        }
+        var item = serviceRepository
+                .findById(req.getService().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy dịch vụ này."));
+        requireSameBranch(
+                booking.getHotel().getId(),
+                item.getHotel() == null ? null : item.getHotel().getId());
+        req.setService(item);
         BookingService entity = createBookingService(req);
         return bookingServiceMapper.toResponse(entity);
     }
@@ -83,5 +97,11 @@ public class BookingServiceServiceImpl implements BookingServiceService {
                 .orElseThrow(() -> new ResourceNotFoundException("BookingService not found id=" + id));
         accessGuard.requireBranchManagerEditor(entity.getBooking().getHotel().getId());
         bookingServiceRepository.delete(entity);
+    }
+
+    static void requireSameBranch(Long bookingHotelId, Long itemHotelId) {
+        if (bookingHotelId == null || !bookingHotelId.equals(itemHotelId)) {
+            throw new IllegalArgumentException("Chỉ thêm được dịch vụ của chính cơ sở nhận đơn.");
+        }
     }
 }
