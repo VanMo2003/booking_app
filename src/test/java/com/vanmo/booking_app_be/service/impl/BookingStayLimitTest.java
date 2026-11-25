@@ -7,6 +7,7 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
+import com.vanmo.booking_app_be.entity.Hotel;
 import com.vanmo.booking_app_be.exception.AppException;
 
 /** An unpaid cash booking has no deadline, so a guest's own booking is bounded in length and in how far ahead. */
@@ -33,6 +34,16 @@ class BookingStayLimitTest {
         assertThatCode(() -> BookingServiceImpl.checkGuestStay(today.plusDays(365), today.plusDays(366), today))
                 .doesNotThrowAnyException();
         assertThatThrownBy(() -> BookingServiceImpl.checkGuestStay(today.plusDays(366), today.plusDays(367), today))
+                .isInstanceOf(AppException.class);
+    }
+
+    @Test
+    void aPausedBranchTakesNoGuestBookings() {
+        assertThatCode(() -> BookingServiceImpl.requireOpenForGuests(
+                        Hotel.builder().id(1L).name("A").active(true).build()))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> BookingServiceImpl.requireOpenForGuests(
+                        Hotel.builder().id(1L).name("A").active(false).build()))
                 .isInstanceOf(AppException.class);
     }
 }

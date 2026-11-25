@@ -178,6 +178,11 @@ public class TourBookingServiceImpl implements TourBookingService {
         if (!tour.isAvailable()) {
             throw invalid("Tour \"" + tour.getName() + "\" đang tạm ngừng nhận khách.");
         }
+        if (tour.getHotel() != null && !tour.getHotel().isActive()) {
+            // The public tour lists already hide a paused branch's tours; a direct id or an old chat still reached
+            // here.
+            throw invalid("Cơ sở " + tour.getHotel().getName() + " đang tạm ngừng nhận khách.");
+        }
         if (tourDate.isBefore(today)) {
             throw invalid("Ngày đi " + tourDate.format(DAY) + " đã qua.");
         }

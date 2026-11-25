@@ -23,5 +23,6 @@ public class AccountCreateRequest {
     @NotNull
     String role = CUSTOMER.name();
 
+    @Builder.Default
     boolean status = true;
 }

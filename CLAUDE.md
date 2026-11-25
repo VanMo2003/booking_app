@@ -296,7 +296,11 @@ that screen to the branch team), and confirm/complete are refused to guests (`re
 A guest's own booking is also capped like a chat booking (`checkGuestStay`: `MAX_NIGHTS` 30, check-in at most
 `MAX_STAY_DAYS_AHEAD` 365 days out, `BookingStayLimitTest`) - an unpaid cash booking has no deadline, so one account
 could otherwise hold a room for years; the front desk is not capped. For the same reason a guest holds at most
-`MAX_OPEN_GUEST_BOOKINGS` (5) `PENDING` bookings at once, across branches.
+`MAX_OPEN_GUEST_BOOKINGS` (5) `PENDING` bookings at once, across branches. A branch switched off
+(`Hotel.active = false`, shown as `INACTIVE` / "tạm ngừng nhận đặt phòng") takes no guest bookings - app, chat
+assistant or tour order (`requireOpenForGuests`); the front desk still may. Request DTO fields with an initializer
+(`boolean active = true`) carry `@Builder.Default`: without it Lombok's builder drops the default, which is how every
+staff account came to be created with `status = false`.
 **VNPay** charges the booking's own total (`PaymentServiceImpl.payableVnd`) - the `amount` parameter is accepted for
 old app builds and ignored - and the callback marks a booking `PAID` only when `vnp_Amount` equals that total
 (`PaymentController.paidInFull`); before, a URL could be created for any amount, paid, and the signed callback

@@ -141,6 +141,7 @@ public class BookingServiceImpl implements BookingService {
         booking.setCustomer(customer);
         if (caller.getRole() == Role.CUSTOMER) {
             checkGuestStay(req.getCheckinDate(), req.getCheckoutDate(), TourPricing.today());
+            requireOpenForGuests(hotel);
             // Each stay is capped, but nothing capped how many: one account could block every room of a branch.
             if (bookingRepository.countByCustomer_IdAndBookingStatus(customer.getId(), BookingStatus.PENDING)
                     >= MAX_OPEN_GUEST_BOOKINGS) {
@@ -497,6 +498,7 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Conversation not found id=" + conversationId));
         Hotel hotel = conversation.getHotel();
         Customer customer = conversation.getCustomer();
+        requireOpenForGuests(hotel);
         if (customer == null) {
             throw invalidBooking("Khách chưa có hồ sơ nên chưa đặt phòng được.");
         }
@@ -771,6 +773,16 @@ public class BookingServiceImpl implements BookingService {
      * one guest account could hold a room for years. Same limits as a booking placed by the chat assistant; the front
      * desk is not limited, it can see what it is agreeing to.
      */
+    /**
+     * A branch the owner switched off ("tạm ngừng nhận đặt phòng" on its page and in the assistant's fact sheet) still
+     * took guests' bookings - the app, the chat assistant and tour packages never looked. The front desk may still book.
+     */
+    static void requireOpenForGuests(Hotel hotel) {
+        if (!hotel.isActive()) {
+            throw invalidBooking("Cơ sở " + hotel.getName() + " đang tạm ngừng nhận đặt phòng.");
+        }
+    }
+
     static void checkGuestStay(LocalDate checkin, LocalDate checkout, LocalDate today) {
         if (ChronoUnit.DAYS.between(checkin, checkout) > MAX_NIGHTS) {
             throw invalidBooking("Mỗi đơn đặt tối đa " + MAX_NIGHTS + " đêm - ở dài hơn, hãy liên hệ cơ sở.");

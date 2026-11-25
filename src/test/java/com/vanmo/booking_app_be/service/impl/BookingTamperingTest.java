@@ -122,7 +122,7 @@ class BookingTamperingTest {
     @InjectMocks
     BookingServiceImpl service;
 
-    private final Hotel hotel = Hotel.builder().id(6L).build();
+    private final Hotel hotel = Hotel.builder().id(6L).active(true).build();
     private final Hotel otherHotel = Hotel.builder().id(9L).build();
     private final Account guestAccount = Account.builder()
             .id("acc-guest")

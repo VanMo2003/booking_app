@@ -27,7 +27,10 @@ public class HotelCreateRequest {
 
     String description;
     String pathImage;
+
+    @Builder.Default
     boolean active = true;
+
     String accountId;
 
     @NotNull

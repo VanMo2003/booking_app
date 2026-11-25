@@ -16,8 +16,13 @@ public class AmenityCreateRequest {
     String name;
 
     String description;
+
+    @Builder.Default
     boolean common = true;
+
     Long hotelId;
     Long roomId;
+
+    @Builder.Default
     boolean active = true;
 }
