@@ -41,6 +41,8 @@ Dữ liệu mẫu nằm ở [db/seed_demo.sql](db/seed_demo.sql) (chạy sau l�
 
 ## Kiến trúc
 
+Các biện pháp bảo mật và chống lạm dụng (để trình bày đồ án): [BAO_MAT.md](BAO_MAT.md).
+
 Layered architecture theo domain, chi tiết xem [CLAUDE.md](CLAUDE.md):
 
 ```
