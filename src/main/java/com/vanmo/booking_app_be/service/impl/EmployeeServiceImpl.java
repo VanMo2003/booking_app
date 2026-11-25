@@ -84,18 +84,32 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + id));
         accessGuard.requireBranchStaffOrAbove(entity.getHotel().getId());
-        return employeeMapper.toResponse(entity);
+        return withoutOthersSalary(accessGuard.currentAccount(), entity, employeeMapper.toResponse(entity));
+    }
+
+    /**
+     * Staff read the branch's team list (the app finds its own branch through it), and with it every colleague's
+     * salary. A staff member sees only their own; the manager and owner still see all of them.
+     */
+    static EmployeeResponse withoutOthersSalary(Account caller, Employee employee, EmployeeResponse response) {
+        boolean own =
+                employee.getAccount() != null && employee.getAccount().getId().equals(caller.getId());
+        if (caller.getRole() == Role.STAFF && !own) {
+            response.setSalary(null);
+        }
+        return response;
     }
 
     @Override
     public List<EmployeeResponse> getAllByHotelId(Long hotelId) {
         accessGuard.requireBranchStaffOrAbove(hotelId);
+        Account caller = accessGuard.currentAccount();
         List<EmployeeResponse> data = employeeRepository.findAllByHotelId(hotelId).stream()
                 .map(employee -> {
                     EmployeeResponse employeeResponse = employeeMapper.toResponse(employee);
                     employeeResponse.setPositionName(employee.getPosition().getName());
 
-                    return employeeResponse;
+                    return withoutOthersSalary(caller, employee, employeeResponse);
                 })
                 .toList();
         return data;

@@ -115,7 +115,8 @@ Three levels, each tied to an `Account` by role:
    hang off `Hotel` the same way.
 3. **`Employee`** (`STAFF`) — already scoped to exactly one `Hotel` via `Employee.hotel`; created
    exclusively through `POST /employees` (which internally creates the backing `STAFF` `Account`),
-   never directly via `POST /accounts`.
+   never directly via `POST /accounts`. Staff may read the branch's team list, but a STAFF caller gets `salary` only on their own
+   row (`EmployeeServiceImpl.withoutOthersSalary`, `StaffSalaryVisibilityTest`).
 
 `ADMIN` can read everything but is review-only (see *Admin is review-only*).
 
