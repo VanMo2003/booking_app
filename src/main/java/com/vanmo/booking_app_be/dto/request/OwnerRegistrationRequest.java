@@ -21,7 +21,8 @@ public class OwnerRegistrationRequest {
     String username;
 
     @NotBlank
-    @Size(min = 6, message = "must be at least 6 characters")
+    // Same floor as PasswordPolicy, which runs too - this only answers earlier with the field name.
+    @Size(min = 8, message = "phải có ít nhất 8 ký tự")
     String password;
 
     @NotBlank
