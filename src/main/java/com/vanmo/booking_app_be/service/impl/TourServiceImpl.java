@@ -254,7 +254,8 @@ public class TourServiceImpl implements TourService {
 
     @Override
     public PageResponse<TourResponse> search(String q, TravelTheme theme, BigDecimal maxPrice, int page, int size) {
-        String text = q == null || q.isBlank() ? null : q.strip();
+        // Public and matched with LIKE over three columns: a megabyte of query text is not a search.
+        String text = q == null || q.isBlank() ? null : truncate(q.strip(), MAX_QUERY_CHARS);
         PageRequest pageable = PageRequest.of(
                 Math.max(page, 0),
                 Math.min(Math.max(size, 1), 50),
@@ -315,5 +316,11 @@ public class TourServiceImpl implements TourService {
 
     private Tour findTour(Long id) {
         return tourRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Tour not found id=" + id));
+    }
+
+    static final int MAX_QUERY_CHARS = 100;
+
+    static String truncate(String text, int max) {
+        return text.length() <= max ? text : text.substring(0, max);
     }
 }
