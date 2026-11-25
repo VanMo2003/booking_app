@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.Set;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import lombok.*;
@@ -32,6 +33,8 @@ public class BookingCreateRequest {
     Long customerId;
     Set<Long> rooms;
     Set<Long> services;
+
+    @PositiveOrZero
     BigDecimal totalAmount;
 
     @Size(max = 2000)

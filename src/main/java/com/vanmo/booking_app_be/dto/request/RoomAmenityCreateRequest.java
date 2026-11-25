@@ -1,5 +1,7 @@
 package com.vanmo.booking_app_be.dto.request;
 
+import jakarta.validation.constraints.Positive;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -12,5 +14,7 @@ import lombok.experimental.FieldDefaults;
 public class RoomAmenityCreateRequest {
     Long roomId;
     Long amenityId;
+
+    @Positive
     Integer quantity;
 }

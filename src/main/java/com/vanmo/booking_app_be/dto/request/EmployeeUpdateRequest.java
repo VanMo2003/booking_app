@@ -5,6 +5,7 @@ import java.time.LocalDate;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import org.hibernate.validator.constraints.Length;
 
@@ -29,6 +30,9 @@ public class EmployeeUpdateRequest {
     String gender;
     LocalDate dateOfBirth;
     String hometown;
+
+    @PositiveOrZero
     BigDecimal salary;
+
     Long positionId;
 }

@@ -89,7 +89,9 @@ Standard layered structure, one package per concern under `com.vanmo.booking_app
   unsupported method / media type are 405 / 415 (`GlobalExceptionHandlerTest`). A `DataIntegrityViolationException` (a unique or foreign
   key said no) is `DATA_CONFLICT` (1025, 409) with the constraint text in the log only. Free-text request fields get
   an `@Size` matching what the column holds (booking `note`, review `comments`: 2000) - past a `TEXT` column's 64 KB
-  the insert used to fail as a 500. A caller's own mistake needs its
+  the insert used to fail as a 500. Money fields (room price, service unit price, booking total and service lines,
+  salary, payslips, manual report rows) carry `@PositiveOrZero` and quantities/capacity `@Positive`
+  (`NonNegativeMoneyTest`) - a negative room price made negative booking totals that the revenue reports summed. A caller's own mistake needs its
   own handler to come back as 400: wrong parameter type (`MethodArgumentTypeMismatchException`), a missing required query
   parameter (`MissingServletRequestParameterException`) and an unreadable body
   (`HttpMessageNotReadableException`) are mapped explicitly - add one when a new endpoint can fail that

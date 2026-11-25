@@ -5,6 +5,8 @@ import static com.vanmo.booking_app_be.entity.enums.RoomStatus.AVAILABLE;
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import com.vanmo.booking_app_be.entity.enums.RoomStatus;
 
@@ -22,11 +24,13 @@ public class RoomCreateRequest {
     String roomNumber;
 
     @NotNull
+    @PositiveOrZero
     BigDecimal price;
 
     String description;
 
     @NotNull
+    @Positive
     Integer capacity;
 
     @NotNull

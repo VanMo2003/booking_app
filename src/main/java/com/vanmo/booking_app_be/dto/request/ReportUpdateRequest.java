@@ -3,6 +3,8 @@ package com.vanmo.booking_app_be.dto.request;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.PositiveOrZero;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -14,7 +16,13 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ReportUpdateRequest {
     LocalDate reportingMonth;
+
+    @PositiveOrZero
     BigDecimal totalRevenue;
+
+    @PositiveOrZero
     Integer totalBooking;
+
+    @PositiveOrZero
     Integer totalService;
 }
