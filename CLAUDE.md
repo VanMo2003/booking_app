@@ -436,6 +436,8 @@ the conversation's `Customer`; everyone else goes through `AccessGuard.requireBr
 refuses `ADMIN` too (chats are private; admins aren't "read everything" here). Only customers with a
 `Customer` profile can open a conversation (`CUSTOMER_PROFILE_REQUIRED`, 1014).
 
+- Sending is capped at `ChatServiceImpl.MESSAGES_PER_MINUTE` (30) per account through `RequestRateLimiter`
+  (`TOO_MANY_REQUESTS`, 1023): each guest message pushes to the whole branch team and may start an AI reply.
 - Sending, history and inboxes are REST (`ChatController`, `/conversations`); messages come back newest
   first and page with `beforeId`. The WebSocket at `/ws/chat` is server → client only: plain
   `TextWebSocketHandler`, no STOMP. The app first calls `POST /ws/ticket` (authenticated, admins refused) for a

@@ -67,6 +67,13 @@ public class ChatServiceImpl implements ChatService {
     private final ChatMapper chatMapper;
     private final AccessGuard accessGuard;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.vanmo.booking_app_be.security.RequestRateLimiter rateLimiter;
+
+    /**
+     * Messages one account may send per minute. Each guest message pushes to the whole branch team (and may start
+     * an AI reply, a paid model call), and nothing limited them. A person typing fast stays well under it.
+     */
+    static final int MESSAGES_PER_MINUTE = 30;
 
     @Override
     @Transactional
@@ -128,6 +135,11 @@ public class ChatServiceImpl implements ChatService {
         Account caller = accessGuard.currentAccount();
         Conversation conversation = findConversation(conversationId);
         ChatSide side = sideOf(caller, conversation);
+        rateLimiter.check(
+                "chat:" + caller.getId(),
+                MESSAGES_PER_MINUTE,
+                java.time.Duration.ofMinutes(1),
+                ErrorCode.TOO_MANY_REQUESTS);
         String content = req.getContent().strip();
         if (content.isEmpty()) {
             throw new AppException(ErrorCode.BAD_REQUEST, "content: must not be blank");
