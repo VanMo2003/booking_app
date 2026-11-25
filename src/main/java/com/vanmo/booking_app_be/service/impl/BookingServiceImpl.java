@@ -547,6 +547,12 @@ public class BookingServiceImpl implements BookingService {
         if (!open.isEmpty()) {
             return new PlacedBooking(convertToBookingResponse(open.getFirst()), false);
         }
+        // Same cap as a booking placed in the app - the assistant books for the guest, so it counts the same way.
+        if (bookingRepository.countByCustomer_IdAndBookingStatus(customer.getId(), BookingStatus.PENDING)
+                >= MAX_OPEN_GUEST_BOOKINGS) {
+            throw invalidBooking("Khách đang có " + MAX_OPEN_GUEST_BOOKINGS
+                    + " đơn chờ xác nhận - cơ sở cần xác nhận hoặc khách huỷ bớt trước khi đặt thêm.");
+        }
 
         List<Room> rooms = new ArrayList<>();
         for (String number : roomNumbers.stream().map(String::strip).distinct().toList()) {
@@ -564,9 +570,8 @@ public class BookingServiceImpl implements BookingService {
         }
 
         long nights = ChronoUnit.DAYS.between(checkin, checkout);
-        BigDecimal total = rooms.stream()
-                .map(room -> room.getPrice().multiply(BigDecimal.valueOf(nights)))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // quote() treats a room with no price as 0 instead of failing with a NullPointerException.
+        BigDecimal total = quote(rooms, List.of(), nights);
 
         Booking booking = Booking.builder()
                 .checkinDate(checkin)

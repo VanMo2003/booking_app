@@ -300,7 +300,8 @@ that screen to the branch team), and confirm/complete are refused to guests (`re
 A guest's own booking is also capped like a chat booking (`checkGuestStay`: `MAX_NIGHTS` 30, check-in at most
 `MAX_STAY_DAYS_AHEAD` 365 days out, `BookingStayLimitTest`) - an unpaid cash booking has no deadline, so one account
 could otherwise hold a room for years; the front desk is not capped. For the same reason a guest holds at most
-`MAX_OPEN_GUEST_BOOKINGS` (5) `PENDING` bookings at once, across branches. A branch switched off
+`MAX_OPEN_GUEST_BOOKINGS` (5) `PENDING` bookings at once, across branches - the chat assistant's
+`placeRoomsFromChat` counts the same cap. A branch switched off
 (`Hotel.active = false`, shown as `INACTIVE` / "tạm ngừng nhận đặt phòng") takes no guest bookings - app, chat
 assistant or tour order (`requireOpenForGuests`); the front desk still may. Confirm / cancel / complete on a booking already in a final state is a 400 with a
 Vietnamese message (they were 404s), and cancelling a cancelled booking is refused - it used to overwrite
