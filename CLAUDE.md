@@ -421,7 +421,8 @@ signed-in account, a guest included, could create, rename or delete a room type 
 ### Notifications, push and email
 
 - `Notification` rows are the in-app inbox (`GET /notifications`, `GET /notifications/unread-count`,
-  `PUT /notifications/{id}/read`, `PUT /notifications/read-all`). `NotificationService.notify` /
+  `PUT /notifications/{id}/read`, `PUT /notifications/read-all`). `NotificationCleanupScheduler` (03:45) deletes read
+  notifications after 90 days and any after a year - nothing reports on them, and the table only ever grew. `NotificationService.notify` /
   `notifyAdmins` store them and publish a `PushRequestedEvent`; the wording lives in
   `utils/NotificationMessages` and the deep links in `utils/AppLinks`
   (`bookingapp://owner-status`, `bookingapp://owner-registrations/{id}`).

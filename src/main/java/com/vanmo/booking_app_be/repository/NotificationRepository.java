@@ -28,4 +28,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Modifying
     @Query("delete from Notification n where n.account.id = :accountId")
     int deleteAllByAccountId(@Param("accountId") String accountId);
+
+    /** Read notifications older than {@code readBefore}, and any older than {@code anyBefore}. */
+    @org.springframework.transaction.annotation.Transactional
+    @Modifying
+    @Query("delete from Notification n where (n.read = true and n.onCreate < :readBefore) or n.onCreate < :anyBefore")
+    int deleteOld(@Param("readBefore") java.util.Date readBefore, @Param("anyBefore") java.util.Date anyBefore);
 }
