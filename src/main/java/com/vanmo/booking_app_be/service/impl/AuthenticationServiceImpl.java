@@ -178,6 +178,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         if (account.isLockedOut()) {
             throw new AppException(ErrorCode.ACCOUNT_LOCKED);
         }
+        // A refresh token from before a password change must not mint new sessions.
+        if (account.issuedBeforeCredentialsChange(claims.getIssueTime())) {
+            throw new AppException(ErrorCode.UN_AUTHENTICATED);
+        }
 
         String jitNew = UUID.randomUUID().toString();
         var accessToken = generateToken(account, "ACCESS", jitNew);

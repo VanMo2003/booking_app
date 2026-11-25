@@ -53,6 +53,15 @@ public class AccessGuard {
         if (account.isLockedOut()) {
             throw new AppException(ErrorCode.ACCOUNT_LOCKED);
         }
+        if (authentication
+                        instanceof
+                        org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+                        jwt
+                && jwt.getToken().getIssuedAt() != null
+                && account.issuedBeforeCredentialsChange(
+                        java.util.Date.from(jwt.getToken().getIssuedAt()))) {
+            throw new AppException(ErrorCode.UN_AUTHENTICATED);
+        }
         return account;
     }
 

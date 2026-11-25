@@ -101,6 +101,8 @@ public class AccountServiceImpl implements AccountService {
         if (req.getPassword() != null) {
             PasswordPolicy.require(entity.getUsername(), req.getPassword());
             entity.setPassword(passwordEncoder.encode(req.getPassword()));
+            // Every session from before - a stolen phone's included - ends here; the holder signs in again.
+            entity.setCredentialsChangedAt(new java.util.Date());
         }
         return accountMapper.toResponse(accountRepository.save(entity));
     }

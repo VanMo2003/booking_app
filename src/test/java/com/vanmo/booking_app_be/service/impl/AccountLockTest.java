@@ -149,4 +149,71 @@ class AccountLockTest {
 
         assertThat(login.isLockedOut()).isTrue();
     }
+
+    @Test
+    void aPasswordChangeEndsTheSessionsFromBefore() {
+        AccountRepository accounts = mock(AccountRepository.class);
+        AccessGuard guard = new AccessGuard(
+                accounts,
+                mock(HotelRepository.class),
+                mock(HotelChainRepository.class),
+                mock(EmployeeRepository.class));
+        java.time.Instant changed = java.time.Instant.parse("2026-11-25T10:00:00Z");
+        Account me = Account.builder()
+                .id("c")
+                .username("guest")
+                .role(Role.CUSTOMER)
+                .credentialsChangedAt(java.util.Date.from(changed))
+                .build();
+        when(accounts.findByUsername("guest")).thenReturn(Optional.of(me));
+
+        SecurityContextHolder.getContext().setAuthentication(jwtIssuedAt(changed.minusSeconds(60)));
+        assertThatThrownBy(guard::currentAccount)
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.UN_AUTHENTICATED);
+
+        // Signed in again afterwards: works.
+        SecurityContextHolder.getContext().setAuthentication(jwtIssuedAt(changed.plusSeconds(5)));
+        assertThat(guard.currentAccount()).isSameAs(me);
+    }
+
+    @Test
+    void changingThePasswordStampsTheTime() {
+        AccountRepository accounts = mock(AccountRepository.class);
+        AccessGuard guard = mock(AccessGuard.class);
+        AccountServiceImpl service = new AccountServiceImpl(
+                accounts,
+                mock(NotificationRepository.class),
+                mock(DeviceTokenRepository.class),
+                mapper,
+                new BCryptPasswordEncoder(4),
+                guard);
+        Account me = Account.builder()
+                .id("c")
+                .username("guest_one")
+                .role(Role.CUSTOMER)
+                .build();
+        when(guard.currentAccount()).thenReturn(me);
+        when(accounts.findById("c")).thenReturn(Optional.of(me));
+        when(accounts.save(any(Account.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AccountUpdateRequest req = new AccountUpdateRequest();
+        req.setPassword("a-much-better-one");
+        service.update("c", req);
+
+        assertThat(me.getCredentialsChangedAt()).isNotNull();
+    }
+
+    private static org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+            jwtIssuedAt(java.time.Instant issued) {
+        org.springframework.security.oauth2.jwt.Jwt jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue(
+                        "t")
+                .header("alg", "HS512")
+                .subject("guest")
+                .issuedAt(issued)
+                .expiresAt(issued.plusSeconds(3600))
+                .build();
+        return new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
+                jwt, AuthorityUtils.createAuthorityList("CUSTOMER"), "guest");
+    }
 }

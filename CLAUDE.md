@@ -223,6 +223,11 @@ stops with a message instead of silently using a public key (`SigningKeyCheckTes
 `ACCESS` (`AccessTokenOnlyTest`; folder 08 sends a refresh token as bearer and expects 401). The refresh token has the
 same subject and scope but lives 7 days, and it used to work as a bearer token on every endpoint.
 
+**A password change ends every earlier session.** `AccountServiceImpl.update` stamps `Account.credentialsChangedAt`;
+`AccessGuard.currentAccount` refuses (401) a token issued before it and `refreshToken` will not renew one, so a stolen
+session dies with the password instead of living on for the refresh token's 7 days. The holder signs in again; the
+app has no password screen yet, so nothing there depends on staying signed in.
+
 **Logout and revoked tokens.** An access token and its refresh token share a `jti`, and logout is called with the
 *access* token - so `logout` now revokes the `jti` until the refresh token's expiry (`revokeUntil`: issue time +
 `jwt.refreshable-duration`), not the access token's 10 h; before, a logged-out refresh token was only kept dead by

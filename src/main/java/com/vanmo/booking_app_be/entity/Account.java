@@ -50,6 +50,17 @@ public class Account {
     /** Set by an admin; null (every row from before the column) means not locked. */
     Boolean locked;
 
+    /** When the password last changed; tokens issued before it no longer work. Null = never changed. */
+    Date credentialsChangedAt;
+
+    /** Whether a token issued at {@code issuedAt} predates the last password change (JWT times are whole seconds). */
+    public boolean issuedBeforeCredentialsChange(Date issuedAt) {
+        if (credentialsChangedAt == null || issuedAt == null) {
+            return false;
+        }
+        return issuedAt.getTime() / 1000 < credentialsChangedAt.getTime() / 1000;
+    }
+
     public boolean isLockedOut() {
         return Boolean.TRUE.equals(locked);
     }
