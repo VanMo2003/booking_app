@@ -743,6 +743,13 @@ the *same* `Customer` row (matched on phone, unlinked rows only) instead of crea
 `GET /customers/search?phoneNumber=` is the front-desk lookup that stops duplicates in the first
 place.
 
+`GET`/`PUT`/`DELETE /customers/{id}` used to carry **no access check**: any signed-in account - a guest who had just
+signed up - could read every guest's name and phone by counting ids, change them, or delete the guest (and their
+bookings and chats by cascade). `CustomerServiceImpl.checkCustomerAccess`: a guest reaches only their own profile;
+the branch side reads any (it can already search by phone) and edits them - the app's branch guest screen does - an
+admin reads but does not edit; delete is admin only (the app never calls it). Folder 08 of the Postman suite
+pins the three refusals (`CustomerAccessTest`).
+
 ### Reports
 
 Two families, both in `ReportController`/`ReportServiceImpl`, each with a branch-level

@@ -57,6 +57,7 @@ public class CustomerServiceImpl implements CustomerService {
         Customer entity = customerRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found id=" + id));
+        requireCustomerAccess(entity, true);
         customerMapper.updateEntity(entity, req);
         return customerMapper.toResponse(customerRepository.save(entity));
     }
@@ -66,6 +67,7 @@ public class CustomerServiceImpl implements CustomerService {
         Customer entity = customerRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found id=" + id));
+        requireCustomerAccess(entity, false);
         return customerMapper.toResponse(entity);
     }
 
@@ -114,9 +116,36 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public void delete(Long id) {
+        // Deleting a guest takes their bookings, conversations and messages with it (ON DELETE CASCADE); the app
+        // never calls this. Admin only, like DELETE /accounts.
+        accessGuard.requireAdmin();
         Customer entity = customerRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found id=" + id));
         customerRepository.delete(entity);
+    }
+
+    /**
+     * GET, PUT and DELETE /customers/{id} had no check at all: any signed-in account - a guest who had just signed
+     * up - could read every guest's name and phone by counting ids, change them, or delete them.
+     *
+     * <p>A guest reaches only their own profile. The branch side may read any (it can already look guests up by
+     * phone at the front desk) and edit them - the app's guest screen does - but an admin, review-only everywhere,
+     * may not edit.
+     */
+    static void checkCustomerAccess(Account caller, Customer customer, boolean write) {
+        if (caller.getRole() == Role.CUSTOMER) {
+            if (customer.getAccount() == null || !customer.getAccount().getId().equals(caller.getId())) {
+                throw new AppException(ErrorCode.UN_AUTHORIZED);
+            }
+            return;
+        }
+        if (write && caller.getRole() == Role.ADMIN) {
+            throw new AppException(ErrorCode.ADMIN_READ_ONLY);
+        }
+    }
+
+    private void requireCustomerAccess(Customer customer, boolean write) {
+        checkCustomerAccess(accessGuard.currentAccount(), customer, write);
     }
 }
