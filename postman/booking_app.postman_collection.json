@@ -362,7 +362,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"owner_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"ownerName\": \"Nguyen Van Chu\",\n  \"email\": \"owner_{{runSuffix}}@example.com\",\n  \"phone\": \"0901234567\",\n  \"hotelName\": \"Chuoi KS Van Mo {{runSuffix}}\",\n  \"address\": \"12 Bach Dang, Hai Chau, Da Nang\",\n  \"description\": \"Khach san ven song\"\n}",
+              "raw": "{\n  \"username\": \"owner_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"ownerName\": \"Nguyen Van Chu\",\n  \"email\": \"owner_{{runSuffix}}@example.com\",\n  \"phone\": \"0901234567\",\n  \"hotelName\": \"Chuoi KS Van Mo {{runSuffix}}\",\n  \"address\": \"12 Bach Dang, Hai Chau, Da Nang\",\n  \"description\": \"Khach san ven song\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -395,7 +395,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"owner_{{runSuffix}}\",\n  \"password\": \"password1\"\n}",
+              "raw": "{\n  \"username\": \"owner_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -483,7 +483,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"manager_pending_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"role\": \"HOTEL_MANAGER\"\n}",
+              "raw": "{\n  \"username\": \"manager_pending_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"role\": \"HOTEL_MANAGER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1123,7 +1123,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"manager_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"role\": \"HOTEL_MANAGER\"\n}",
+              "raw": "{\n  \"username\": \"manager_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"role\": \"HOTEL_MANAGER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1219,7 +1219,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"manager_{{runSuffix}}\",\n  \"password\": \"password1\"\n}",
+              "raw": "{\n  \"username\": \"manager_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1265,7 +1265,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"staff_direct_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"role\": \"STAFF\"\n}",
+              "raw": "{\n  \"username\": \"staff_direct_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"role\": \"STAFF\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1359,7 +1359,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"staff_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"hotelId\": {{hotelId}},\n  \"fullName\": \"Nguyen Van A\",\n  \"phoneNumber\": \"0987654321\",\n  \"gender\": \"Male\",\n  \"dateOfBirth\": \"2000-01-01\",\n  \"hometown\": \"Ha Noi\",\n  \"salary\": 5000000,\n  \"positionId\": {{positionId}}\n}",
+              "raw": "{\n  \"username\": \"staff_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"hotelId\": {{hotelId}},\n  \"fullName\": \"Nguyen Van A\",\n  \"phoneNumber\": \"0987654321\",\n  \"gender\": \"Male\",\n  \"dateOfBirth\": \"2000-01-01\",\n  \"hometown\": \"Ha Noi\",\n  \"salary\": 5000000,\n  \"positionId\": {{positionId}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1401,7 +1401,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"staff_{{runSuffix}}\",\n  \"password\": \"password1\"\n}",
+              "raw": "{\n  \"username\": \"staff_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4438,7 +4438,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"cust_one_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"role\": \"CUSTOMER\"\n}",
+              "raw": "{\n  \"username\": \"cust_one_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"role\": \"CUSTOMER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4482,7 +4482,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"cust_one_{{runSuffix}}\",\n  \"password\": \"password1\"\n}",
+              "raw": "{\n  \"username\": \"cust_one_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4570,7 +4570,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"cust_two_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"role\": \"CUSTOMER\"\n}",
+              "raw": "{\n  \"username\": \"cust_two_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"role\": \"CUSTOMER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4614,7 +4614,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"cust_two_{{runSuffix}}\",\n  \"password\": \"password1\"\n}",
+              "raw": "{\n  \"username\": \"cust_two_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4869,7 +4869,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"walkin_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"role\": \"CUSTOMER\"\n}",
+              "raw": "{\n  \"username\": \"walkin_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"role\": \"CUSTOMER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4912,7 +4912,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"walkin_{{runSuffix}}\",\n  \"password\": \"password1\"\n}",
+              "raw": "{\n  \"username\": \"walkin_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -13428,7 +13428,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"hacker_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"role\": \"HOTEL_OWNER\"\n}",
+              "raw": "{\n  \"username\": \"hacker_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"role\": \"HOTEL_OWNER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -14545,7 +14545,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"owner_other_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"ownerName\": \"Nguyen Van Chu\",\n  \"email\": \"owner_{{runSuffix}}@example.com\",\n  \"phone\": \"0901234567\",\n  \"hotelName\": \"Chuoi KS Khac {{runSuffix}}\",\n  \"address\": \"12 Bach Dang, Hai Chau, Da Nang\",\n  \"description\": \"Khach san ven song\"\n}",
+              "raw": "{\n  \"username\": \"owner_other_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"ownerName\": \"Nguyen Van Chu\",\n  \"email\": \"owner_{{runSuffix}}@example.com\",\n  \"phone\": \"0901234567\",\n  \"hotelName\": \"Chuoi KS Khac {{runSuffix}}\",\n  \"address\": \"12 Bach Dang, Hai Chau, Da Nang\",\n  \"description\": \"Khach san ven song\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -14612,7 +14612,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"owner_other_{{runSuffix}}\",\n  \"password\": \"password1\"\n}",
+              "raw": "{\n  \"username\": \"owner_other_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -14750,7 +14750,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"owner_by_admin_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"role\": \"HOTEL_OWNER\"\n}",
+              "raw": "{\n  \"username\": \"owner_by_admin_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"role\": \"HOTEL_OWNER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -14795,7 +14795,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"manager_by_admin_{{runSuffix}}\",\n  \"password\": \"password1\",\n  \"role\": \"HOTEL_MANAGER\"\n}",
+              "raw": "{\n  \"username\": \"manager_by_admin_{{runSuffix}}\",\n  \"password\": \"Bk-Postman-2026!\",\n  \"role\": \"HOTEL_MANAGER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

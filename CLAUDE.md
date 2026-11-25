@@ -236,6 +236,13 @@ every start - any stored password that is not a bcrypt hash (`isBcrypt`) *is* th
 place (`hashPlaintextPasswords`) and the holder logs in with what they set. That runs before the well-known-password
 check, which can only judge bcrypt hashes (`AccountPasswordChangeTest`, `AccountMapperPasswordTest`).
 
+**Password policy** (`security/PasswordPolicy`, checked in `AccountServiceImpl.createAccount` and `update`, so
+customer sign-up, owner registration, a new staff login and a password change all go through it): at least 8
+characters, not the username, not on `COMMON` - `WEAK_PASSWORD` (1024) with the failed rule in Vietnamese. Before
+it the only check was the owner form's 6 characters, and 9 of 14 accounts in the cluster opened with a guessable
+password. Deliberately no composition rules, which mostly produce `Password1!`. The admin seeding bypasses it on
+purpose (`ADMIN_INITIAL_PASSWORD=admin123` for laptops, ERROR logged); the Postman suite sets `Bk-Postman-2026!`.
+
 **Login hardening** (the API is reachable from the Internet through ngrok). `LoginThrottle` caps *failed*
 logins at 5 per username and 20 per client address in 15 minutes (`LOGIN_RATE_LIMITED`, 1021, 429); only
 `INCORRECT_ACCOUNT_OR_PASSWORD` counts, a success clears its username's counter, keys are bounded

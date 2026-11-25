@@ -20,6 +20,7 @@ import com.vanmo.booking_app_be.repository.AccountRepository;
 import com.vanmo.booking_app_be.repository.DeviceTokenRepository;
 import com.vanmo.booking_app_be.repository.NotificationRepository;
 import com.vanmo.booking_app_be.security.AccessGuard;
+import com.vanmo.booking_app_be.security.PasswordPolicy;
 import com.vanmo.booking_app_be.service.AccountService;
 
 import lombok.RequiredArgsConstructor;
@@ -56,6 +57,7 @@ public class AccountServiceImpl implements AccountService {
     }
 
     Account createAccount(AccountCreateRequest req) {
+        PasswordPolicy.require(req.getUsername(), req.getPassword());
         boolean checkUsername = accountRepository.existsByUsername(req.getUsername());
         if (checkUsername) {
             throw new ResourceNotFoundException("Account existed with username: " + req.getUsername());
@@ -90,6 +92,7 @@ public class AccountServiceImpl implements AccountService {
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found id=" + id));
         accountMapper.updateEntity(entity, req);
         if (req.getPassword() != null) {
+            PasswordPolicy.require(entity.getUsername(), req.getPassword());
             entity.setPassword(passwordEncoder.encode(req.getPassword()));
         }
         return accountMapper.toResponse(accountRepository.save(entity));

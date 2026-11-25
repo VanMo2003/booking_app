@@ -33,7 +33,9 @@ public enum ErrorCode {
     LOGIN_RATE_LIMITED(1021, "Too many failed logins, try again in a few minutes", HttpStatus.TOO_MANY_REQUESTS),
     // Vietnamese on purpose: the app shows it as is.
     INVALID_IMAGE(1022, "Chỉ nhận ảnh JPEG, PNG, WEBP hoặc GIF", HttpStatus.BAD_REQUEST),
-    TOO_MANY_REQUESTS(1023, "Quá nhiều yêu cầu từ địa chỉ này, thử lại sau ít phút", HttpStatus.TOO_MANY_REQUESTS);
+    TOO_MANY_REQUESTS(1023, "Quá nhiều yêu cầu từ địa chỉ này, thử lại sau ít phút", HttpStatus.TOO_MANY_REQUESTS),
+    // Message comes from PasswordPolicy, in Vietnamese, saying which rule failed.
+    WEAK_PASSWORD(1024, "Mật khẩu chưa đủ mạnh", HttpStatus.BAD_REQUEST);
 
     private int code;
     private String message;

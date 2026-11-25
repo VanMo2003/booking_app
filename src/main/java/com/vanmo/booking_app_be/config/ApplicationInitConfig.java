@@ -13,6 +13,7 @@ import com.vanmo.booking_app_be.entity.Account;
 import com.vanmo.booking_app_be.entity.enums.Role;
 import com.vanmo.booking_app_be.repository.AccountRepository;
 import com.vanmo.booking_app_be.repository.HotelChainRepository;
+import com.vanmo.booking_app_be.security.PasswordPolicy;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -32,8 +33,7 @@ public class ApplicationInitConfig {
     static final String ADMIN_USER_NAME = "admin123";
 
     /** Passwords anyone would try first against an admin login - the old seeded one included. */
-    static final List<String> WELL_KNOWN_PASSWORDS =
-            List.of("admin123", "admin", "123456", "12345678", "123456789", "password");
+    static final List<String> WELL_KNOWN_PASSWORDS = PasswordPolicy.COMMON;
 
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final int GENERATED_LENGTH = 20;
