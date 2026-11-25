@@ -75,6 +75,18 @@ public class ApplicationInitConfig {
                 }
             }
 
+            // A password change used to store the new password as plaintext (AccountMapper copied it unhashed).
+            // The stored value IS the password, so hashing it is exactly the repair: the holder logs in again with
+            // the password they set. Runs before the well-known check, which can only judge bcrypt hashes.
+            List<Account> repaired = hashPlaintextPasswords(accountRepository.findAll(), passwordEncoder);
+            if (!repaired.isEmpty()) {
+                accountRepository.saveAll(repaired);
+                log.warn(
+                        "Hashed {} password(s) that had been stored in plaintext by an older password change: {}",
+                        repaired.size(),
+                        repaired.stream().map(Account::getUsername).toList());
+            }
+
             // Checked on every start, not only when the account is created: an admin seeded by an older build
             // still carries the password that used to be hardcoded above.
             for (String username : onWellKnownPassword(accountRepository.findAllByRole(Role.ADMIN), passwordEncoder)) {
@@ -102,6 +114,23 @@ public class ApplicationInitConfig {
     }
 
     /** Usernames whose password is one of {@link #WELL_KNOWN_PASSWORDS}. Never returns or logs a password. */
+    /** A bcrypt hash: "$2a$", "$2b$" or "$2y$", cost, salt and hash - 60 characters. */
+    static boolean isBcrypt(String stored) {
+        return stored != null && stored.length() == 60 && stored.matches("\\$2[aby]\\$\\d{2}\\$.{53}");
+    }
+
+    /**
+     * Accounts whose stored password is not a bcrypt hash, with the password replaced by its hash (the returned
+     * objects are changed; the caller saves them). Empty and missing passwords are left alone - there is nothing to
+     * hash, and no login can match them anyway.
+     */
+    static List<Account> hashPlaintextPasswords(List<Account> accounts, PasswordEncoder encoder) {
+        return accounts.stream()
+                .filter(a -> a.getPassword() != null && !a.getPassword().isEmpty() && !isBcrypt(a.getPassword()))
+                .peek(a -> a.setPassword(encoder.encode(a.getPassword())))
+                .toList();
+    }
+
     static List<String> onWellKnownPassword(List<Account> accounts, PasswordEncoder encoder) {
         return accounts.stream()
                 .filter(account -> account.getPassword() != null)

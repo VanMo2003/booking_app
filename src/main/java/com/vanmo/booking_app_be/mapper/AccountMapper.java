@@ -16,6 +16,9 @@ public interface AccountMapper {
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "onCreate", ignore = true)
     @Mapping(target = "onUpdate", ignore = true)
+    // Never copied as is: AccountServiceImpl.update hashes it. Mapping it here stored a changed password in
+    // plaintext - readable in the table, and the account could no longer log in (bcrypt never matches plaintext).
+    @Mapping(target = "password", ignore = true)
     void updateEntity(@MappingTarget Account entity, AccountUpdateRequest req);
 
     AccountResponse toResponse(Account entity);

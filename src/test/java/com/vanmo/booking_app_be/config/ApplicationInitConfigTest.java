@@ -80,4 +80,40 @@ class ApplicationInitConfigTest {
 
         assertThat(ApplicationInitConfig.WELL_KNOWN_PASSWORDS).doesNotContain(password);
     }
+
+    @Test
+    void aPasswordStoredInPlaintextIsHashedAndStillLogsIn() {
+        // What an older password change left behind: the new password itself, unhashed.
+        Account broken =
+                Account.builder().username("hotel1").password("my-new-password").build();
+        Account fine = admin("admin123", "some-strong-pass");
+        String fineHash = fine.getPassword();
+
+        List<Account> repaired = ApplicationInitConfig.hashPlaintextPasswords(List.of(broken, fine), bcrypt);
+
+        assertThat(repaired).containsExactly(broken);
+        assertThat(ApplicationInitConfig.isBcrypt(broken.getPassword())).isTrue();
+        // The holder logs in with exactly the password they had set.
+        assertThat(bcrypt.matches("my-new-password", broken.getPassword())).isTrue();
+        // A real hash is never hashed again.
+        assertThat(fine.getPassword()).isEqualTo(fineHash);
+    }
+
+    @Test
+    void missingAndEmptyPasswordsAreLeftAlone() {
+        Account none = Account.builder().username("a").build();
+        Account empty = Account.builder().username("b").password("").build();
+
+        assertThat(ApplicationInitConfig.hashPlaintextPasswords(List.of(none, empty), bcrypt))
+                .isEmpty();
+    }
+
+    @Test
+    void onlyARealBcryptHashCountsAsOne() {
+        assertThat(ApplicationInitConfig.isBcrypt(bcrypt.encode("x"))).isTrue();
+        assertThat(ApplicationInitConfig.isBcrypt("admin123")).isFalse();
+        // Starts like a hash but is too short - a password someone chose, not a hash.
+        assertThat(ApplicationInitConfig.isBcrypt("$2a$10$short")).isFalse();
+        assertThat(ApplicationInitConfig.isBcrypt(null)).isFalse();
+    }
 }

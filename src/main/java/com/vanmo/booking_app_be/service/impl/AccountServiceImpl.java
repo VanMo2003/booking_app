@@ -89,6 +89,9 @@ public class AccountServiceImpl implements AccountService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found id=" + id));
         accountMapper.updateEntity(entity, req);
+        if (req.getPassword() != null) {
+            entity.setPassword(passwordEncoder.encode(req.getPassword()));
+        }
         return accountMapper.toResponse(accountRepository.save(entity));
     }
 

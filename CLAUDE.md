@@ -229,6 +229,13 @@ creates 9 and 2 per run from 127.0.0.1, so the defaults allow three runs an hour
 Spring registered (`{var}` and `*` count as the same wildcard). An entry with nothing behind it is public by
 accident the day someone maps that path - it found `POST /storage/upload`, which no controller served.
 
+**Password changes are hashed in the service.** `AccountMapper.updateEntity` ignores `password` and
+`AccountServiceImpl.update` encodes it. MapStruct used to copy it as is: a changed password was stored in plaintext
+and its holder was locked out (bcrypt never matches plaintext). `ApplicationInitConfig` repairs what that left on
+every start - any stored password that is not a bcrypt hash (`isBcrypt`) *is* the password, so it is hashed in
+place (`hashPlaintextPasswords`) and the holder logs in with what they set. That runs before the well-known-password
+check, which can only judge bcrypt hashes (`AccountPasswordChangeTest`, `AccountMapperPasswordTest`).
+
 **Login hardening** (the API is reachable from the Internet through ngrok). `LoginThrottle` caps *failed*
 logins at 5 per username and 20 per client address in 15 minutes (`LOGIN_RATE_LIMITED`, 1021, 429); only
 `INCORRECT_ACCOUNT_OR_PASSWORD` counts, a success clears its username's counter, keys are bounded
