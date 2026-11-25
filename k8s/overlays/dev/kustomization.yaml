@@ -13,4 +13,4 @@ resources:
 images:
 - name: booking-app-image
   newName: registry.gitlab.com/xuanvan0309/booking_app
-  newTag: 637d8c91
+  newTag: 76c0c159
