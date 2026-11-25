@@ -484,4 +484,18 @@ class BookingTamperingTest {
         order.verify(roomRepository).lockForBooking(Set.of(101L));
         order.verify(bookingRoomRepository).existsRoomBooked(org.mockito.ArgumentMatchers.eq(101L), any(), any());
     }
+
+    @Test
+    void aChangedStayWithNoTotalIsPricedAgain() {
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        Booking booking = editable();
+        booking.setTotalAmount(new BigDecimal("1000000"));
+        BookingUpdateRequest req = new BookingUpdateRequest();
+        req.setBookingRooms(Set.of(103L));
+
+        service.update(78L, req);
+
+        // Room 103 at 400 000 a night, two nights.
+        assertThat(booking.getTotalAmount()).isEqualByComparingTo("800000");
+    }
 }

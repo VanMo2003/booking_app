@@ -329,7 +329,7 @@ takes only a note on a cancelled or completed booking, and now really applies `b
 (the mapper ignored them, so the edit screen saved a new total for rooms the booking did not have): rooms and
 services must be the branch's, new dates or rooms are checked against the other bookings
 (`BookingRoomRepository.existsRoomBookedByOthers`), and a tour package's rooms change through the tour order.
-`Booking.bookingServices` has `orphanRemoval` for this. Every path that books rooms - `create`, `update`, `placeRoomsFromChat`, a tour
+A changed stay sent without `totalAmount` is priced again with `quote`. `Booking.bookingServices` has `orphanRemoval` for this. Every path that books rooms - `create`, `update`, `placeRoomsFromChat`, a tour
 order's package rooms - first takes row locks on those rooms (`RoomRepository.lockForBooking`, `SELECT ... FOR UPDATE`
 in id order) inside its transaction and only then checks availability: nothing in the schema forbids overlapping
 stays, so two simultaneous requests for one room used to both pass the check and both be saved. The same race is closed for tour

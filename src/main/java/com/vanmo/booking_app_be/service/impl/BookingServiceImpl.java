@@ -693,6 +693,16 @@ public class BookingServiceImpl implements BookingService {
                                     .total(service.getUnitPrice() == null ? BigDecimal.ZERO : service.getUnitPrice())
                                     .build()));
         }
+        // The edit screen sends the total it priced; a request that changed the stay and sent none would otherwise
+        // keep the old stay's total.
+        if (req.getTotalAmount() == null) {
+            entity.setTotalAmount(quote(
+                    entity.getBookingRooms().stream().map(BookingRoom::getRoom).toList(),
+                    entity.getBookingServices().stream()
+                            .map(com.vanmo.booking_app_be.entity.BookingService::getService)
+                            .toList(),
+                    ChronoUnit.DAYS.between(checkin, checkout)));
+        }
     }
 
     private static Set<Long> roomIdsOf(Booking booking) {
