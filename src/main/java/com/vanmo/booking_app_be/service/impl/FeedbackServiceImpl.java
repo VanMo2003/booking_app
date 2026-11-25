@@ -77,6 +77,9 @@ public class FeedbackServiceImpl implements FeedbackService {
         Feedback entity = feedbackRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Feedback not found id=" + id));
+        // Only the guest who wrote it. Any signed-in account used to be able to rewrite any review - five stars
+        // to one, which also fires the low-rating alert at the branch.
+        requireAuthor(entity, false);
         Integer before = entity.getRating();
         feedbackMapper.updateEntity(entity, req);
         Feedback saved = feedbackRepository.save(entity);
@@ -180,6 +183,23 @@ public class FeedbackServiceImpl implements FeedbackService {
         Feedback entity = feedbackRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Feedback not found id=" + id));
+        // The author, or an admin moderating. Not the branch: a hotel deleting its bad reviews is censorship.
+        requireAuthor(entity, true);
         feedbackRepository.delete(entity);
+    }
+
+    private void requireAuthor(Feedback feedback, boolean adminMayModerate) {
+        checkAuthor(accessGuard.currentAccount(), feedback, adminMayModerate);
+    }
+
+    static void checkAuthor(Account caller, Feedback feedback, boolean adminMayModerate) {
+        if (adminMayModerate && caller.getRole() == Role.ADMIN) {
+            return;
+        }
+        Account author =
+                feedback.getCustomer() == null ? null : feedback.getCustomer().getAccount();
+        if (author == null || !author.getId().equals(caller.getId())) {
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Chỉ người viết đánh giá mới sửa hoặc xoá được.");
+        }
     }
 }

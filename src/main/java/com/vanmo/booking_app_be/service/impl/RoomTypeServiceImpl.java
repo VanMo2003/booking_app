@@ -12,6 +12,7 @@ import com.vanmo.booking_app_be.entity.RoomType;
 import com.vanmo.booking_app_be.exception.ResourceNotFoundException;
 import com.vanmo.booking_app_be.mapper.RoomTypeMapper;
 import com.vanmo.booking_app_be.repository.RoomTypeRepository;
+import com.vanmo.booking_app_be.security.AccessGuard;
 import com.vanmo.booking_app_be.service.RoomTypeService;
 
 import lombok.RequiredArgsConstructor;
@@ -19,18 +20,23 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class RoomTypeServiceImpl implements RoomTypeService {
+    // The catalog is shared by every hotel and "managed by admins" - but nothing checked it, so any signed-in
+    // account, a guest included, could create, rename or delete a room type or a position for everyone.
+    private final AccessGuard accessGuard;
 
     private final RoomTypeRepository roomTypeRepository;
     private final RoomTypeMapper roomTypeMapper;
 
     @Override
     public RoomTypeResponse create(RoomTypeCreateRequest req) {
+        accessGuard.requireAdmin();
         RoomType entity = roomTypeMapper.toEntity(req);
         return roomTypeMapper.toResponse(roomTypeRepository.save(entity));
     }
 
     @Override
     public RoomTypeResponse update(Long id, RoomTypeUpdateRequest req) {
+        accessGuard.requireAdmin();
         RoomType entity = roomTypeRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("RoomType not found id=" + id));
@@ -56,6 +62,7 @@ public class RoomTypeServiceImpl implements RoomTypeService {
 
     @Override
     public void delete(Long id) {
+        accessGuard.requireAdmin();
         RoomType entity = roomTypeRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("RoomType not found id=" + id));

@@ -11,6 +11,7 @@ import com.vanmo.booking_app_be.entity.Position;
 import com.vanmo.booking_app_be.exception.ResourceNotFoundException;
 import com.vanmo.booking_app_be.mapper.PositionMapper;
 import com.vanmo.booking_app_be.repository.PositionRepository;
+import com.vanmo.booking_app_be.security.AccessGuard;
 import com.vanmo.booking_app_be.service.PositionService;
 
 import lombok.RequiredArgsConstructor;
@@ -18,12 +19,16 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class PositionServiceImpl implements PositionService {
+    // The catalog is shared by every hotel and "managed by admins" - but nothing checked it, so any signed-in
+    // account, a guest included, could create, rename or delete a room type or a position for everyone.
+    private final AccessGuard accessGuard;
 
     private final PositionRepository positionRepository;
     private final PositionMapper positionMapper;
 
     @Override
     public PositionResponse create(PositionCreateRequest req) {
+        accessGuard.requireAdmin();
         Position entity = positionMapper.toEntity(req);
         positionRepository.save(entity);
         PositionResponse positionResponse = positionMapper.toResponse(entity);
@@ -32,6 +37,7 @@ public class PositionServiceImpl implements PositionService {
 
     @Override
     public PositionResponse update(Long id, PositionUpdateRequest req) {
+        accessGuard.requireAdmin();
         Position entity = positionRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Position not found id=" + id));
@@ -57,6 +63,7 @@ public class PositionServiceImpl implements PositionService {
 
     @Override
     public void delete(Long id) {
+        accessGuard.requireAdmin();
         Position entity = positionRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Position not found id=" + id));

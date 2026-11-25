@@ -100,6 +100,9 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public AccountResponse getById(String id) {
+        // Usernames and roles of every account were readable by any signed-in caller - the list a password
+        // guesser needs. The app never calls this for anyone but itself.
+        accessGuard.requireSelfOrAdmin(id);
         Account entity = accountRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found id=" + id));

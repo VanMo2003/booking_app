@@ -336,7 +336,9 @@ them. In `AccountServiceImpl`, an admin can only lock/unlock an
 account (`status`); role changes are rejected for everyone, password changes are allowed only for
 the account holder, and `GET /accounts` / `DELETE /accounts/{id}` are admin-only (delete also removes
 the account's notifications and device tokens). The catalog (`/roomTypes`, `/positions`) is still
-managed by admins.
+managed by admins - and now enforced: their create/update/delete call `accessGuard.requireAdmin()`. Before, any
+signed-in account, a guest included, could create, rename or delete a room type or position shared by every hotel.
+`GET /accounts/{id}` is `requireSelfOrAdmin` (it used to hand any caller every account's username and role).
 
 ### Notifications, push and email
 
@@ -420,6 +422,11 @@ were missing before and are worth knowing:
 - **Reading a branch's reviews is public** (`GET /feedbacks/hotel/{hotelId}`, paged, newest first), so it needs
   both halves like the rest of the browse surface: no guard in the service *and* an entry in
   `SecurityConfig.PUBLIC_ENDPOINT_GET`. `GET /feedbacks` (every review, any branch) stays authenticated.
+
+`PUT /feedbacks/{id}` is the author's only, and `DELETE /feedbacks/{id}` the author's or an admin's (moderation) -
+never the branch's, which would be a hotel deleting its bad reviews (`FeedbackServiceImpl.checkAuthor`,
+`FeedbackAuthorTest`). Both used to be open to any signed-in account: a competitor could rewrite five stars to one,
+which also fires the low-rating alert.
 
 `PUT /feedbacks/{id}/reply` writes the answer. The guard is taken from the review's own branch
 (`requireBranchManagerEditor(hotel.getId())`, so owner/manager only - staff and admin refused), never from
