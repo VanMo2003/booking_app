@@ -36,6 +36,24 @@ public interface BookingRoomRepository extends JpaRepository<BookingRoom, Long> 
     boolean existsRoomBooked(
             @Param("roomId") Long roomId, @Param("checkin") LocalDate checkin, @Param("checkout") LocalDate checkout);
 
+    /** {@link #existsRoomBooked} leaving one booking out - the one being edited would always clash with itself. */
+    @Query(
+            """
+		select count(br) > 0
+		from BookingRoom br
+		join br.booking b
+		where br.room.id = :roomId
+		and b.id <> :bookingId
+		and b.bookingStatus in ('PENDING', 'CONFIRMED')
+		and b.checkinDate < :checkout
+		and b.checkoutDate > :checkin
+	""")
+    boolean existsRoomBookedByOthers(
+            @Param("roomId") Long roomId,
+            @Param("checkin") LocalDate checkin,
+            @Param("checkout") LocalDate checkout,
+            @Param("bookingId") Long bookingId);
+
     /**
      * Every booked room whose stay overlaps [from, to) at the given branches, excluding cancelled
      * bookings. Feeds the occupancy report (count distinct rooms per night).

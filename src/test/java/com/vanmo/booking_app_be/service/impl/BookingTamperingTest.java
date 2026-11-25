@@ -388,4 +388,88 @@ class BookingTamperingTest {
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
     }
+
+    private Booking editable() {
+        Room r101 = room(101, hotel, "500000", RoomStatus.AVAILABLE);
+        Booking booking = Booking.builder()
+                .id(78L)
+                .hotel(hotel)
+                .customer(guest)
+                .checkinDate(IN)
+                .checkoutDate(OUT)
+                .bookingStatus(BookingStatus.PENDING)
+                .bookingRooms(new java.util.HashSet<>())
+                .bookingServices(new java.util.HashSet<>())
+                .build();
+        booking.getBookingRooms()
+                .add(BookingRoom.builder().id(1L).booking(booking).room(r101).build());
+        when(bookingRepository.findById(78L)).thenReturn(Optional.of(booking));
+        when(tourBookingRepository.findFirstByBooking_IdAndStatusIn(any(), any()))
+                .thenReturn(Optional.empty());
+        when(roomRepository.findById(103L)).thenReturn(Optional.of(room(103, hotel, "400000", RoomStatus.AVAILABLE)));
+        return booking;
+    }
+
+    @Test
+    void theStatusChangesOnlyThroughItsOwnButtons() {
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        editable();
+        BookingUpdateRequest req = new BookingUpdateRequest();
+        req.setBookingStatus("CANCELED");
+
+        assertThatThrownBy(() -> service.update(78L, req)).isInstanceOf(AppException.class);
+
+        // The edit screen sends the current status back: that is not a change.
+        BookingUpdateRequest same = new BookingUpdateRequest();
+        same.setBookingStatus("PENDING");
+        same.setNote("Khach xin nhan phong som");
+        service.update(78L, same);
+    }
+
+    @Test
+    void newRoomsFromTheEditScreenAreReallyApplied() {
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        Booking booking = editable();
+        BookingUpdateRequest req = new BookingUpdateRequest();
+        req.setBookingRooms(Set.of(103L));
+
+        service.update(78L, req);
+
+        assertThat(booking.getBookingRooms())
+                .extracting(line -> line.getRoom().getId())
+                .containsExactly(103L);
+    }
+
+    @Test
+    void newDatesAreCheckedAgainstTheOtherBookings() {
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        editable();
+        when(bookingRoomRepository.existsRoomBookedByOthers(101L, IN, OUT.plusDays(1), 78L))
+                .thenReturn(true);
+        BookingUpdateRequest req = new BookingUpdateRequest();
+        req.setCheckoutDate(OUT.plusDays(1));
+
+        assertThatThrownBy(() -> service.update(78L, req)).isInstanceOf(AppException.class);
+    }
+
+    @Test
+    void anotherBranchsRoomCannotBeEditedIn() {
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        editable();
+        BookingUpdateRequest req = new BookingUpdateRequest();
+        req.setBookingRooms(Set.of(901L));
+
+        assertThatThrownBy(() -> service.update(78L, req)).isInstanceOf(AppException.class);
+    }
+
+    @Test
+    void aSettledBookingTakesOnlyANote() {
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        Booking booking = editable();
+        booking.setBookingStatus(BookingStatus.COMPLETED);
+        BookingUpdateRequest req = new BookingUpdateRequest();
+        req.setTotalAmount(new BigDecimal("1"));
+
+        assertThatThrownBy(() -> service.update(78L, req)).isInstanceOf(AppException.class);
+    }
 }

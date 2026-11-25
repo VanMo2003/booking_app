@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import jakarta.transaction.Transactional;
@@ -228,6 +229,20 @@ public class BookingServiceImpl implements BookingService {
                     "Khách chỉ sửa được ghi chú của đơn. Đổi ngày, phòng hay muốn huỷ đơn hãy nhắn cơ sở hoặc"
                             + " dùng nút Huỷ đơn.");
         }
+        if (req.getBookingStatus() != null
+                && !req.getBookingStatus().equals(entity.getBookingStatus().name())) {
+            // Through PUT the branch could set any status: a cancellation with no canceledAt/canceledBy (the
+            // cancellation report reads both), COMPLETED straight away, or a cancelled booking back to PENDING
+            // on rooms that were resold meanwhile.
+            throw invalidBooking("Đổi trạng thái đơn bằng nút Xác nhận, Huỷ hoặc Hoàn tất.");
+        }
+        boolean settled = entity.getBookingStatus() == BookingStatus.CANCELED
+                || entity.getBookingStatus() == BookingStatus.COMPLETED;
+        if (settled && changesMoreThanTheNote(withoutStatus(req))) {
+            throw invalidBooking("Đơn đã " + (entity.getBookingStatus() == BookingStatus.CANCELED ? "huỷ" : "hoàn tất")
+                    + " - chỉ sửa được ghi chú.");
+        }
+        applyStayChange(entity, req);
         PaymentMethod previousMethod = entity.getPaymentMethod();
         bookingMapper.updateEntity(entity, req);
         // A new method on an unpaid booking needs its matching payment state (no VNPay timer on a cash booking).
@@ -592,6 +607,109 @@ public class BookingServiceImpl implements BookingService {
 
     /** Vietnamese, because the assistant reads the message back to the guest. */
     /** Every field of an update other than the note - the part a guest may not set on their own booking. */
+    /**
+     * New dates, rooms or services from the edit screen. The mapper never touched the rooms and services, so the app's
+     * edit screen saved a new total for rooms the booking did not have, and new dates were never checked against the
+     * other bookings of those rooms.
+     */
+    private void applyStayChange(Booking entity, BookingUpdateRequest req) {
+        boolean roomsChange =
+                req.getBookingRooms() != null && !req.getBookingRooms().equals(roomIdsOf(entity));
+        boolean servicesChange =
+                req.getBookingServices() != null && !req.getBookingServices().equals(serviceIdsOf(entity));
+        LocalDate checkin = req.getCheckinDate() != null ? req.getCheckinDate() : entity.getCheckinDate();
+        LocalDate checkout = req.getCheckoutDate() != null ? req.getCheckoutDate() : entity.getCheckoutDate();
+        boolean stayMoves =
+                roomsChange || !checkin.equals(entity.getCheckinDate()) || !checkout.equals(entity.getCheckoutDate());
+        if (!stayMoves && !servicesChange) {
+            return;
+        }
+        if (stayMoves) {
+            // The package's rooms follow the tour order, like cancelling does.
+            tourBookingRepository
+                    .findFirstByBooking_IdAndStatusIn(
+                            entity.getId(), EnumSet.of(TourBookingStatus.PENDING, TourBookingStatus.CONFIRMED))
+                    .ifPresent(tour -> {
+                        throw new AppException(
+                                ErrorCode.TOUR_BOOKING_INVALID,
+                                "Phòng này thuộc đơn tour #" + tour.getId() + ". Đổi ngày hay phòng ở đơn tour.");
+                    });
+            if (!checkout.isAfter(checkin)) {
+                throw invalidBooking("Ngày trả phòng phải sau ngày nhận phòng.");
+            }
+            List<Room> rooms = roomsChange
+                    ? roomsOf(entity.getHotel(), req.getBookingRooms())
+                    : entity.getBookingRooms().stream()
+                            .map(BookingRoom::getRoom)
+                            .toList();
+            if (rooms.isEmpty()) {
+                throw invalidBooking("Chọn ít nhất một phòng.");
+            }
+            for (Room room : rooms) {
+                if (bookingRoomRepository.existsRoomBookedByOthers(room.getId(), checkin, checkout, entity.getId())) {
+                    throw invalidBooking("Phòng " + room.getRoomNumber() + " đã có đơn khác trong những ngày này.");
+                }
+            }
+            if (roomsChange) {
+                Set<Long> wanted = rooms.stream().map(Room::getId).collect(Collectors.toSet());
+                entity.getBookingRooms()
+                        .removeIf(line -> !wanted.contains(line.getRoom().getId()));
+                Set<Long> kept = roomIdsOf(entity);
+                rooms.stream().filter(room -> !kept.contains(room.getId())).forEach(room -> entity.getBookingRooms()
+                        .add(BookingRoom.builder().booking(entity).room(room).build()));
+            }
+        }
+        if (servicesChange) {
+            List<com.vanmo.booking_app_be.entity.Service> services =
+                    servicesOf(entity.getHotel(), req.getBookingServices());
+            Set<Long> wanted = services.stream()
+                    .map(com.vanmo.booking_app_be.entity.Service::getId)
+                    .collect(Collectors.toSet());
+            entity.getBookingServices()
+                    .removeIf(line -> !wanted.contains(line.getService().getId()));
+            Set<Long> kept = serviceIdsOf(entity);
+            services.stream()
+                    .filter(service -> !kept.contains(service.getId()))
+                    .forEach(service -> entity.getBookingServices()
+                            .add(com.vanmo.booking_app_be.entity.BookingService.builder()
+                                    .booking(entity)
+                                    .service(service)
+                                    .quantity(1)
+                                    .total(service.getUnitPrice() == null ? BigDecimal.ZERO : service.getUnitPrice())
+                                    .build()));
+        }
+    }
+
+    private static Set<Long> roomIdsOf(Booking booking) {
+        return booking.getBookingRooms() == null
+                ? Set.of()
+                : booking.getBookingRooms().stream()
+                        .map(line -> line.getRoom().getId())
+                        .collect(Collectors.toSet());
+    }
+
+    private static Set<Long> serviceIdsOf(Booking booking) {
+        return booking.getBookingServices() == null
+                ? Set.of()
+                : booking.getBookingServices().stream()
+                        .map(line -> line.getService().getId())
+                        .collect(Collectors.toSet());
+    }
+
+    /** The request without its status, which the edit screen always sends back unchanged. */
+    private static BookingUpdateRequest withoutStatus(BookingUpdateRequest req) {
+        BookingUpdateRequest copy = new BookingUpdateRequest();
+        copy.setCheckinDate(req.getCheckinDate());
+        copy.setCheckoutDate(req.getCheckoutDate());
+        copy.setPaymentMethod(req.getPaymentMethod());
+        copy.setHotelId(req.getHotelId());
+        copy.setCustomerId(req.getCustomerId());
+        copy.setBookingRooms(req.getBookingRooms());
+        copy.setBookingServices(req.getBookingServices());
+        copy.setTotalAmount(req.getTotalAmount());
+        return copy;
+    }
+
     static boolean changesMoreThanTheNote(BookingUpdateRequest req) {
         return req.getCheckinDate() != null
                 || req.getCheckoutDate() != null

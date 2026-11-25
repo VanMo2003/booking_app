@@ -304,7 +304,13 @@ could otherwise hold a room for years; the front desk is not capped. For the sam
 (`Hotel.active = false`, shown as `INACTIVE` / "tạm ngừng nhận đặt phòng") takes no guest bookings - app, chat
 assistant or tour order (`requireOpenForGuests`); the front desk still may. Confirm / cancel / complete on a booking already in a final state is a 400 with a
 Vietnamese message (they were 404s), and cancelling a cancelled booking is refused - it used to overwrite
-`canceledAt`/`canceledBy`, which the cancellation report reads, and notify the guest again. Request DTO fields with an initializer
+`canceledAt`/`canceledBy`, which the cancellation report reads, and notify the guest again. The branch's `PUT /bookings/{id}` cannot change the status either (only the
+three buttons do - it could cancel without `canceledAt`/`canceledBy`, or revive a cancelled booking on resold rooms),
+takes only a note on a cancelled or completed booking, and now really applies `bookingRooms`/`bookingServices`
+(the mapper ignored them, so the edit screen saved a new total for rooms the booking did not have): rooms and
+services must be the branch's, new dates or rooms are checked against the other bookings
+(`BookingRoomRepository.existsRoomBookedByOthers`), and a tour package's rooms change through the tour order.
+`Booking.bookingServices` has `orphanRemoval` for this. Request DTO fields with an initializer
 (`boolean active = true`) carry `@Builder.Default`: without it Lombok's builder drops the default, which is how every
 staff account came to be created with `status = false`.
 **VNPay** charges the booking's own total (`PaymentServiceImpl.payableVnd`) - the `amount` parameter is accepted for

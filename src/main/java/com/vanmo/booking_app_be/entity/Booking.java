@@ -76,7 +76,8 @@ public class Booking {
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     Set<BookingRoom> bookingRooms;
 
-    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL)
+    // orphanRemoval so that taking a service off a booking in PUT /bookings/{id} deletes its line.
+    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     Set<BookingService> bookingServices;
 
     @NotNull(message = "Total amount cannot be left blank")
