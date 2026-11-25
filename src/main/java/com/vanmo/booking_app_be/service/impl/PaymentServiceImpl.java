@@ -12,12 +12,17 @@ import org.springframework.stereotype.Service;
 
 import com.vanmo.booking_app_be.config.VNPayConfig;
 import com.vanmo.booking_app_be.dto.response.PaymentResponse;
+import com.vanmo.booking_app_be.entity.Account;
 import com.vanmo.booking_app_be.entity.Booking;
 import com.vanmo.booking_app_be.entity.enums.BookingStatus;
 import com.vanmo.booking_app_be.entity.enums.PaymentMethod;
 import com.vanmo.booking_app_be.entity.enums.PaymentStatus;
+import com.vanmo.booking_app_be.entity.enums.Role;
+import com.vanmo.booking_app_be.exception.AppException;
+import com.vanmo.booking_app_be.exception.ErrorCode;
 import com.vanmo.booking_app_be.exception.ResourceNotFoundException;
 import com.vanmo.booking_app_be.repository.BookingRepository;
+import com.vanmo.booking_app_be.security.AccessGuard;
 import com.vanmo.booking_app_be.service.PaymentService;
 import com.vanmo.booking_app_be.utils.VNPayUtil;
 
@@ -37,8 +42,19 @@ public class PaymentServiceImpl implements PaymentService {
         return total.setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
     }
 
+    /** A guest pays only their own booking; anyone else falls through to the branch-editor check. */
+    static boolean mayPayFor(Account caller, Booking booking) {
+        if (caller.getRole() != Role.CUSTOMER) {
+            return false;
+        }
+        Account owner =
+                booking.getCustomer() == null ? null : booking.getCustomer().getAccount();
+        return owner != null && owner.getId().equals(caller.getId());
+    }
+
     VNPayConfig vnPayConfig;
     BookingRepository bookingRepository;
+    AccessGuard accessGuard;
 
     @Override
     public PaymentResponse createVnPayPayment(
@@ -46,6 +62,16 @@ public class PaymentServiceImpl implements PaymentService {
         Booking booking = bookingRepository
                 .findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found id=" + bookingId));
+
+        // Anyone signed in used to be able to call this for any booking id: it reopens a FAILED payment and pushes
+        // the 15-minute deadline forward, so a stranger could keep someone else's unpaid booking from expiring.
+        Account caller = accessGuard.currentAccount();
+        if (!mayPayFor(caller, booking)) {
+            if (caller.getRole() == Role.CUSTOMER) {
+                throw new AppException(ErrorCode.UN_AUTHORIZED, "Bạn chỉ thanh toán được đơn của chính mình.");
+            }
+            accessGuard.requireBranchEditor(booking.getHotel().getId());
+        }
 
         if (booking.getPaymentMethod() != PaymentMethod.VN_PAY) {
             throw new IllegalStateException("Booking does not use VN_PAY");

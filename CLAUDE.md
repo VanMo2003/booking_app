@@ -291,7 +291,10 @@ that screen to the branch team), and confirm/complete are refused to guests (`re
 **VNPay** charges the booking's own total (`PaymentServiceImpl.payableVnd`) - the `amount` parameter is accepted for
 old app builds and ignored - and the callback marks a booking `PAID` only when `vnp_Amount` equals that total
 (`PaymentController.paidInFull`); before, a URL could be created for any amount, paid, and the signed callback
-marked the booking paid (`BookingTamperingTest`).
+marked the booking paid (`BookingTamperingTest`). Creating the payment URL is also guarded now
+(`PaymentServiceImpl.mayPayFor`: a guest only for their own booking, anyone else through `requireBranchEditor`) - it
+reopens a FAILED payment and pushes the 15-minute deadline forward, so any account could keep a stranger's unpaid
+booking from expiring (`PaymentOwnershipTest`).
 
 `BookingServiceImpl` is the one place `AccessGuard` isn't the whole story: bookings are created
 and read by both staff (scoped to their branch) and customers (self-service, any branch), so its

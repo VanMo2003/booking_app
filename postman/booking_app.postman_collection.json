@@ -5176,7 +5176,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"checkinDate\": \"2026-12-01\",\n  \"checkoutDate\": \"2026-12-03\",\n  \"bookingStatus\": \"PENDING\",\n  \"paymentMethod\": \"VN_PAY\",\n  \"hotelId\": {{hotelId}},\n  \"customerId\": {{customerOneId}},\n  \"rooms\": [{{roomId}}],\n  \"services\": [{{serviceId}}],\n  \"totalAmount\": 1100000,\n  \"note\": \"Test booking qua Postman\"\n}",
+              "raw": "{\n  \"checkinDate\": \"2026-12-01\",\n  \"checkoutDate\": \"2026-12-03\",\n  \"bookingStatus\": \"PENDING\",\n  \"paymentMethod\": \"VN_PAY\",\n  \"hotelId\": {{hotelId}},\n  \"customerId\": {{customerOneId}},\n  \"rooms\": [{{roomId}}],\n  \"services\": [{{serviceId}}],\n  \"totalAmount\": 1050000,\n  \"note\": \"Test booking qua Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
