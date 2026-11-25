@@ -9,7 +9,6 @@ import java.util.concurrent.TimeUnit;
 import jakarta.transaction.Transactional;
 
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -114,8 +113,8 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public PageResponse<NotificationResponse> getMine(int page, int size) {
         Account current = accessGuard.currentAccount();
-        Pageable pageable = PageRequest.of(
-                page, size, Sort.by(Sort.Direction.DESC, "onCreate").and(Sort.by(Sort.Direction.DESC, "id")));
+        Pageable pageable =
+                Paging.of(page, size, Sort.by(Sort.Direction.DESC, "onCreate").and(Sort.by(Sort.Direction.DESC, "id")));
         return PageResponse.from(notificationRepository
                 .findAllByAccount_Id(current.getId(), pageable)
                 .map(notificationMapper::toResponse));

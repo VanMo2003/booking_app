@@ -53,7 +53,7 @@ public class HotelImageServiceImpl implements HotelImageService {
 
     @Override
     public PageResponse<HotelImageResponse> getAll(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<HotelImageResponse> data = hotelImageRepository.findAll(pageable).map(hotelImageMapper::toResponse);
         return PageResponse.from(data);
     }

@@ -133,14 +133,14 @@ public class FeedbackServiceImpl implements FeedbackService {
 
     @Override
     public PageResponse<FeedbackResponse> getAll(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<FeedbackResponse> data = feedbackRepository.findAll(pageable).map(feedbackMapper::toResponse);
         return PageResponse.from(data);
     }
 
     @Override
     public PageResponse<FeedbackResponse> getByHotel(Long hotelId, int page, int size) {
-        Pageable pageable = PageRequest.of(
+        Pageable pageable = Paging.of(
                 page, size, Sort.by("reviewDate").descending().and(Sort.by("id").descending()));
         Page<FeedbackResponse> data =
                 feedbackRepository.findByBooking_Hotel_Id(hotelId, pageable).map(feedbackMapper::toResponse);

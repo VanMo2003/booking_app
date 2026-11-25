@@ -118,7 +118,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public PageResponse<EmployeeResponse> getAll(int page, int size) {
         accessGuard.requireAdmin();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<EmployeeResponse> data = employeeRepository.findAll(pageable).map(employeeMapper::toResponse);
         return PageResponse.from(data);
     }

@@ -61,7 +61,7 @@ public class PayrollServiceImpl implements PayrollService {
     @Override
     public PageResponse<PayrollResponse> getAll(int page, int size) {
         accessGuard.requireAdmin();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<PayrollResponse> data = payrollRepository.findAll(pageable).map(payrollMapper::toResponse);
         return PageResponse.from(data);
     }

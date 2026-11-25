@@ -98,7 +98,7 @@ public class AmenityServiceImpl implements AmenityService {
 
     @Override
     public PageResponse<AmenityResponse> getAll(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id"));
+        Pageable pageable = Paging.of(page, size, Sort.by("id"));
         Page<AmenityResponse> data = amenityRepository.findAll(pageable).map(amenityMapper::toResponse);
         return PageResponse.from(data);
     }

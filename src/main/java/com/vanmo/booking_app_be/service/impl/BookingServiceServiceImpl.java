@@ -84,7 +84,7 @@ public class BookingServiceServiceImpl implements BookingServiceService {
     @Override
     public PageResponse<BookingServiceResponse> getAll(int page, int size) {
         accessGuard.requireAdmin();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<BookingServiceResponse> data =
                 bookingServiceRepository.findAll(pageable).map(bookingServiceMapper::toResponse);
         return PageResponse.from(data);

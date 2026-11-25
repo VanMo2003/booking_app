@@ -77,7 +77,7 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     public PageResponse<CustomerResponse> getAll(int page, int size) {
         accessGuard.requireAdmin();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<CustomerResponse> data = customerRepository.findAll(pageable).map(customerMapper::toResponse);
         return PageResponse.from(data);
     }

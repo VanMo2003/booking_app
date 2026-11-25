@@ -79,7 +79,7 @@ public class RoomAmenityServiceImpl implements RoomAmenityService {
 
     @Override
     public PageResponse<RoomAmenityResponse> getAll(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<RoomAmenityResponse> data = roomAmenityRepository.findAll(pageable).map(roomAmenityMapper::toResponse);
         return PageResponse.from(data);
     }

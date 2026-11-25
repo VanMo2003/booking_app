@@ -126,7 +126,7 @@ public class ReportServiceImpl implements ReportService {
     @Override
     public PageResponse<ReportResponse> getAll(int page, int size) {
         accessGuard.requireAdmin();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<ReportResponse> data = reportRepository.findAll(pageable).map(reportMapper::toResponse);
         return PageResponse.from(data);
     }

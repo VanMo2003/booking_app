@@ -134,7 +134,7 @@ public class AccountServiceImpl implements AccountService {
     @Override
     public PageResponse<AccountResponse> getAll(int page, int size) {
         accessGuard.requireAdmin();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<AccountResponse> data = accountRepository.findAll(pageable).map(accountMapper::toResponse);
         return PageResponse.from(data);
     }

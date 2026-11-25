@@ -65,7 +65,7 @@ public class RoomImageServiceImpl implements RoomImageService {
 
     @Override
     public PageResponse<RoomImageResponse> getAll(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<RoomImageResponse> data = roomImageRepository.findAll(pageable).map(roomImageMapper::toResponse);
         return PageResponse.from(data);
     }

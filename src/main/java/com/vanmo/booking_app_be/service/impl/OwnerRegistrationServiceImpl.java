@@ -118,7 +118,7 @@ public class OwnerRegistrationServiceImpl implements OwnerRegistrationService {
         Sort sort = status == ApprovalStatus.PENDING
                 ? Sort.by(Sort.Direction.ASC, "submittedAt")
                 : Sort.by(Sort.Direction.DESC, "reviewedAt").and(Sort.by(Sort.Direction.DESC, "onCreate"));
-        PageRequest pageable = PageRequest.of(page, size, sort);
+        PageRequest pageable = Paging.of(page, size, sort);
         Page<HotelChain> data = status == null
                 ? hotelChainRepository.findAll(pageable)
                 : hotelChainRepository.findAllByApprovalStatus(status, pageable);

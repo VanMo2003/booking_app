@@ -54,6 +54,8 @@ Standard layered structure, one package per concern under `com.vanmo.booking_app
 - `service` (interface) + `service/impl` (implementation) — one interface/impl pair per domain
   entity (e.g. `HotelService`/`HotelServiceImpl`). Controllers depend on the interface.
 - `repository` — Spring Data JPA repositories, one per entity.
+  Paged lists build their request through `service/impl/Paging.of` (page ≥ 0, size 1-`MAX_SIZE` 100): the
+  caller's numbers used to go straight into `PageRequest.of`, so `size=1000000` loaded a whole table.
 - `entity` — JPA entities; enums for status/role fields live in `entity/enums` (`Role`,
   `BookingStatus`, `PaymentStatus`, `RoomStatus`, `HotelStatus`, `PayrollStatus`, `PaymentMethod`,
   `ApprovalStatus`, `NotificationType`, `DishCategory`, `ChatSide`).
