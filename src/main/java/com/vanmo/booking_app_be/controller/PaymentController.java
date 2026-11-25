@@ -85,6 +85,13 @@ public class PaymentController {
 
         BookingResponse bookingResponse = bookingService.getById(bookingId);
 
+        // Once paid, no callback changes it: a signed URL can be replayed - an old failed attempt, or anything after
+        // the payment window - and used to flip a PAID booking back to UNPAID or FAILED (a replayed success moved
+        // paidAt, which the collections report reads).
+        if (alreadySettled(bookingResponse.getPaymentStatus())) {
+            return ApiResponse.ok("PAYMENT_ALREADY_DONE");
+        }
+
         if (bookingResponse.getPaymentExpireAt() != null
                 && bookingResponse.getPaymentExpireAt().isBefore(java.time.LocalDateTime.now())) {
             bookingService.updatePaymentStatus(bookingId, PaymentStatus.FAILED);
@@ -115,5 +122,9 @@ public class PaymentController {
         }
 
         return ApiResponse.ok(success ? "PAYMENT_SUCCESS" : "PAYMENT_FAILED");
+    }
+
+    public static boolean alreadySettled(String paymentStatus) {
+        return PaymentStatus.PAID.name().equals(paymentStatus);
     }
 }

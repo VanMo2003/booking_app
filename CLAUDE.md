@@ -309,7 +309,9 @@ Vietnamese message (they were 404s), and cancelling a cancelled booking is refus
 staff account came to be created with `status = false`.
 **VNPay** charges the booking's own total (`PaymentServiceImpl.payableVnd`) - the `amount` parameter is accepted for
 old app builds and ignored - and the callback marks a booking `PAID` only when `vnp_Amount` equals that total
-(`PaymentController.paidInFull`); before, a URL could be created for any amount, paid, and the signed callback
+(`PaymentController.paidInFull`); once a booking is PAID the callback changes nothing and answers `PAYMENT_ALREADY_DONE`
+(`alreadySettled`, `PaymentReplayTest`) - a signed callback URL can be replayed, and an old failed one or any one past
+the payment window used to flip a paid booking back to UNPAID/FAILED; before, a URL could be created for any amount, paid, and the signed callback
 marked the booking paid (`BookingTamperingTest`). Creating the payment URL is also guarded now
 (`PaymentServiceImpl.mayPayFor`: a guest only for their own booking, anyone else through `requireBranchEditor`) - it
 reopens a FAILED payment and pushes the 15-minute deadline forward, so any account could keep a stranger's unpaid
