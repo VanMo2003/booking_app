@@ -64,4 +64,16 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody().getMessage()).doesNotContain("wp-login");
     }
+
+    @Test
+    void aConstraintViolationIsAConflictThatNamesNoTable() {
+        ResponseEntity<ApiResponse<Object>> response =
+                handler.handleDataIntegrity(new org.springframework.dao.DataIntegrityViolationException(
+                        "could not execute statement",
+                        new RuntimeException("Duplicate entry '9-5' for key 'feedbacks.UKbooking_customer'")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody().getCode()).isEqualTo(1025);
+        assertThat(response.getBody().getMessage()).doesNotContain("Duplicate", "feedbacks", "UK");
+    }
 }

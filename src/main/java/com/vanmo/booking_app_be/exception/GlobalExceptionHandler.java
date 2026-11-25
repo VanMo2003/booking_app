@@ -29,6 +29,18 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.fail(ex.getMessage(), ex.getErrorCode().getCode()));
     }
 
+    /**
+     * A unique key or foreign key said no - two requests racing for the same review, a row still referenced. That is
+     * a 409 for the caller, not a server fault; the constraint text names tables and columns, so it goes to the log.
+     */
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Object>> handleDataIntegrity(
+            org.springframework.dao.DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(ErrorCode.DATA_CONFLICT.getHttpStatusCode())
+                .body(ApiResponse.fail(ErrorCode.DATA_CONFLICT.getMessage(), ErrorCode.DATA_CONFLICT.getCode()));
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(ErrorCode.UN_AUTHORIZED.getHttpStatusCode())

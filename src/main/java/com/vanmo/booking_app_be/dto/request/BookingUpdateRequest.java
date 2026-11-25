@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.Set;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -29,5 +30,7 @@ public class BookingUpdateRequest {
     Set<Long> bookingRooms;
     Set<Long> bookingServices;
     BigDecimal totalAmount;
+
+    @Size(max = 2000)
     String note;
 }

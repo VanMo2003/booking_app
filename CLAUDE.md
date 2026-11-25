@@ -86,7 +86,10 @@ Standard layered structure, one package per concern under `com.vanmo.booking_app
   `IllegalArgumentException`/`IllegalStateException` thrown by the services carry messages written for the user
   ("Booking already paid") and come back as 400 with the message as is; `NoResourceFoundException` is a 404 (an
   anonymous probe of `/uploads/<anything>` bypasses security and used to be a 500 with a stack trace), and
-  unsupported method / media type are 405 / 415 (`GlobalExceptionHandlerTest`). A caller's own mistake needs its
+  unsupported method / media type are 405 / 415 (`GlobalExceptionHandlerTest`). A `DataIntegrityViolationException` (a unique or foreign
+  key said no) is `DATA_CONFLICT` (1025, 409) with the constraint text in the log only. Free-text request fields get
+  an `@Size` matching what the column holds (booking `note`, review `comments`: 2000) - past a `TEXT` column's 64 KB
+  the insert used to fail as a 500. A caller's own mistake needs its
   own handler to come back as 400: wrong parameter type (`MethodArgumentTypeMismatchException`), a missing required query
   parameter (`MissingServletRequestParameterException`) and an unreadable body
   (`HttpMessageNotReadableException`) are mapped explicitly - add one when a new endpoint can fail that

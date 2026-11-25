@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -24,6 +25,8 @@ public class FeedbackCreateRequest {
     @Max(value = 5)
     int rating;
 
+    @Size(max = 2000)
     String comments;
+
     LocalDate reviewDate = LocalDate.now();
 }
