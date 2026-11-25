@@ -42,10 +42,13 @@ public class CustomerServiceImpl implements CustomerService {
             // walk-in guest: front-desk staff records name/phone, no login account yet
             accessGuard.requireStaffOrAbove();
         } else {
-            accessGuard.requireSelfOrAdmin(req.getAccountId());
+            // Only for oneself: an admin used to be able to attach a guest profile to any account (staff included),
+            // and a second profile for the same account made every findByAccount_Id lookup fail with a 500.
+            Account caller = accessGuard.currentAccount();
             Account acc = accountRepository
                     .findById(req.getAccountId())
                     .orElseThrow(() -> new ResourceNotFoundException("Account not found id=" + req.getAccountId()));
+            checkProfileOwner(caller, acc, customerRepository.findByAccount_Id(acc.getId()) != null);
             entity.setAccount(acc);
         }
 
@@ -147,5 +150,17 @@ public class CustomerServiceImpl implements CustomerService {
 
     private void requireCustomerAccess(Customer customer, boolean write) {
         checkCustomerAccess(accessGuard.currentAccount(), customer, write);
+    }
+
+    static void checkProfileOwner(Account caller, Account target, boolean alreadyHasProfile) {
+        if (!caller.getId().equals(target.getId())) {
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Chỉ tự tạo được hồ sơ khách cho tài khoản của mình.");
+        }
+        if (target.getRole() != Role.CUSTOMER) {
+            throw new IllegalArgumentException("Chỉ tài khoản khách mới có hồ sơ khách.");
+        }
+        if (alreadyHasProfile) {
+            throw new IllegalArgumentException("Tài khoản này đã có hồ sơ khách.");
+        }
     }
 }

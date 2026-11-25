@@ -766,7 +766,9 @@ signed up - could read every guest's name and phone by counting ids, change them
 bookings and chats by cascade). `CustomerServiceImpl.checkCustomerAccess`: a guest reaches only their own profile;
 the branch side reads any (it can already search by phone) and edits them - the app's branch guest screen does - an
 admin reads but does not edit; delete is admin only (the app never calls it). Folder 08 of the Postman suite
-pins the three refusals (`CustomerAccessTest`).
+pins the three refusals (`CustomerAccessTest`). `POST /customers` with an `accountId` is for the caller's own
+CUSTOMER account and only once (`checkProfileOwner`, `CustomerProfileOwnerTest`): admin could attach a profile to
+any account, and a second profile for the same account broke every `findByAccount_Id` with a 500.
 
 ### Reports
 
