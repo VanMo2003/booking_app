@@ -81,9 +81,14 @@ class FeedbackServiceImplTest {
                 .account(manager)
                 .hotelChain(HotelChain.builder().id(10L).account(owner).build())
                 .build();
-        booking = Booking.builder().id(21L).hotel(hotel).build();
         customer =
                 Customer.builder().id(13L).fullName("Nguyễn An").account(guest).build();
+        booking = Booking.builder()
+                .id(21L)
+                .hotel(hotel)
+                .customer(customer)
+                .bookingStatus(com.vanmo.booking_app_be.entity.enums.BookingStatus.COMPLETED)
+                .build();
         when(bookingRepository.findById(21L)).thenReturn(Optional.of(booking));
         when(customerRepository.findById(13L)).thenReturn(Optional.of(customer));
         when(accessGuard.currentAccount()).thenReturn(guest);

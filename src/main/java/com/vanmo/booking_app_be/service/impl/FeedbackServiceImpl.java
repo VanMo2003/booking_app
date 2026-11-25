@@ -17,6 +17,7 @@ import com.vanmo.booking_app_be.entity.Booking;
 import com.vanmo.booking_app_be.entity.Customer;
 import com.vanmo.booking_app_be.entity.Feedback;
 import com.vanmo.booking_app_be.entity.Hotel;
+import com.vanmo.booking_app_be.entity.enums.BookingStatus;
 import com.vanmo.booking_app_be.entity.enums.NotificationType;
 import com.vanmo.booking_app_be.entity.enums.Role;
 import com.vanmo.booking_app_be.exception.AppException;
@@ -57,12 +58,14 @@ public class FeedbackServiceImpl implements FeedbackService {
                 .findById(req.getCustomerId())
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found id=" + req.getCustomerId()));
 
-        Account caller = accessGuard.currentAccount();
-        if (caller.getRole() == Role.CUSTOMER
-                && (customer.getAccount() == null
-                        || !customer.getAccount().getId().equals(caller.getId()))) {
-            throw new AppException(ErrorCode.UN_AUTHORIZED, "Customers can only leave feedback as themselves");
-        }
+        // A review is a guest's word about their own finished stay. Before, only a guest was checked, and only for
+        // "as themselves": staff or an owner could post five stars under any customer's name, and a guest could
+        // review any booking id - a competitor's branch included - with no stay behind it.
+        checkReview(
+                accessGuard.currentAccount(),
+                booking,
+                customer,
+                feedbackRepository.existsByBooking_IdAndCustomer_Id(booking.getId(), customer.getId()));
 
         Feedback entity = feedbackMapper.toEntity(req);
         entity.setBooking(booking);
@@ -200,6 +203,24 @@ public class FeedbackServiceImpl implements FeedbackService {
                 feedback.getCustomer() == null ? null : feedback.getCustomer().getAccount();
         if (author == null || !author.getId().equals(caller.getId())) {
             throw new AppException(ErrorCode.UN_AUTHORIZED, "Chỉ người viết đánh giá mới sửa hoặc xoá được.");
+        }
+    }
+
+    static void checkReview(Account caller, Booking booking, Customer customer, boolean alreadyReviewed) {
+        if (caller.getRole() != Role.CUSTOMER
+                || customer.getAccount() == null
+                || !customer.getAccount().getId().equals(caller.getId())) {
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Chỉ khách đã ở mới viết được đánh giá của mình.");
+        }
+        if (booking.getCustomer() == null
+                || !customer.getId().equals(booking.getCustomer().getId())) {
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Đơn này không phải của bạn.");
+        }
+        if (booking.getBookingStatus() != BookingStatus.COMPLETED) {
+            throw new IllegalArgumentException("Chỉ đánh giá được sau khi đã hoàn tất kỳ nghỉ.");
+        }
+        if (alreadyReviewed) {
+            throw new IllegalArgumentException("Bạn đã đánh giá đơn này rồi - hãy sửa đánh giá cũ.");
         }
     }
 }

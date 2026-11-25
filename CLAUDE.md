@@ -434,6 +434,11 @@ were missing before and are worth knowing:
   both halves like the rest of the browse surface: no guard in the service *and* an entry in
   `SecurityConfig.PUBLIC_ENDPOINT_GET`. `GET /feedbacks` (every review, any branch) stays authenticated.
 
+`POST /feedbacks` is a guest's word about their own finished stay (`FeedbackServiceImpl.checkReview`,
+`FeedbackCreateRuleTest`): the caller must be the CUSTOMER behind `customerId`, the booking must be that customer's
+and `COMPLETED`, and a second review of the same stay is a 400 rather than the unique key's 500. Before, staff or an
+owner could post five stars under any guest's name and a guest could review any booking id with no stay behind it.
+
 `PUT /feedbacks/{id}` is the author's only, and `DELETE /feedbacks/{id}` the author's or an admin's (moderation) -
 never the branch's, which would be a hotel deleting its bad reviews (`FeedbackServiceImpl.checkAuthor`,
 `FeedbackAuthorTest`). Both used to be open to any signed-in account: a competitor could rewrite five stars to one,

@@ -32,4 +32,6 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
 
     /** One branch's reviews as rows the app shows, newest first. */
     Page<Feedback> findByBooking_Hotel_Id(Long hotelId, Pageable pageable);
+
+    boolean existsByBooking_IdAndCustomer_Id(Long bookingId, Long customerId);
 }
