@@ -139,6 +139,19 @@ public class AccessGuard {
         return branchStaffOrAbove(currentAccount(), hotelId);
     }
 
+    /** {@link #requireBranchStaffOrAbove} as a yes/no, for filtering lists instead of refusing them. */
+    public boolean canSeeBranch(Account current, Long hotelId) {
+        if (hotelId == null) {
+            return false;
+        }
+        try {
+            branchStaffOrAbove(current, hotelId);
+            return true;
+        } catch (AppException e) {
+            return false;
+        }
+    }
+
     /**
      * Write access to a branch's own catalogue and people (rooms, amenities, services, staff accounts). Same branch
      * check as {@link #requireBranchStaffOrAbove(Long)}, but ADMIN is refused: admins review this data, they don't

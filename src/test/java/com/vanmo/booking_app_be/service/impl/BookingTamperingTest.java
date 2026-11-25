@@ -306,4 +306,32 @@ class BookingTamperingTest {
         assertThat(PaymentController.paidInFull(null, total)).isFalse();
         assertThat(PaymentServiceImpl.payableVnd(new BigDecimal("1000000.4"))).isEqualTo(1000000L);
     }
+
+    @Test
+    void theBranchSideSeesAGuestsStaysAtItsOwnBranchesOnly() {
+        Booking here = Booking.builder()
+                .id(1L)
+                .hotel(hotel)
+                .customer(guest)
+                .bookingRooms(new java.util.HashSet<>())
+                .bookingServices(new java.util.HashSet<>())
+                .build();
+        Booking elsewhere = Booking.builder()
+                .id(2L)
+                .hotel(otherHotel)
+                .customer(guest)
+                .bookingRooms(new java.util.HashSet<>())
+                .bookingServices(new java.util.HashSet<>())
+                .build();
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        when(bookingRepository.findAllByCustomer_Id(5L)).thenReturn(List.of(here, elsewhere));
+        when(accessGuard.canSeeBranch(staffAccount, 6L)).thenReturn(true);
+        when(accessGuard.canSeeBranch(staffAccount, 9L)).thenReturn(false);
+
+        assertThat(service.getAllByCustomer(5L, "")).extracting("id").containsExactly(1L);
+
+        // The guest themselves still sees everything they booked.
+        when(accessGuard.currentAccount()).thenReturn(guestAccount);
+        assertThat(service.getAllByCustomer(5L, "")).hasSize(2);
+    }
 }

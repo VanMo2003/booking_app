@@ -303,6 +303,9 @@ and fall back to a branch check otherwise: `requireBookingAccess` (`requireBranc
 reads, `requireBookingEditor` (`requireBranchEditor`, admin refused) for every write - create,
 update, confirm/cancel/complete, payment status/method, the VNPay callback's writes - and
 `requireBranchManagerEditor` for delete. Use the editor variant for any new booking write.
+`GET /bookings?customerId=` for the branch side lists only the guest's stays at branches the caller can see
+(`AccessGuard.canSeeBranch`, the yes/no form of `requireBranchStaffOrAbove`); it used to hand any staff account the
+guest's whole history at every chain. The guest and admin still see all of it.
 
 ### Owner registration and admin review
 

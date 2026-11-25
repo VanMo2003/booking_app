@@ -7,8 +7,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import jakarta.transaction.Transactional;
@@ -263,16 +265,21 @@ public class BookingServiceImpl implements BookingService {
                 throw new AppException(ErrorCode.UN_AUTHORIZED);
             }
         }
-        if (bookingStatus.isEmpty()) {
-            return bookingRepository.findAllByCustomer_Id(customerId).stream()
-                    .map(this::convertToListBookingResponse)
+        List<Booking> bookings = bookingStatus.isEmpty()
+                ? bookingRepository.findAllByCustomer_Id(customerId)
+                : bookingRepository.findAllByCustomer_IdAndBookingStatus(
+                        customerId, BookingStatus.valueOf(bookingStatus));
+        // The branch side sees the guest's stays at its own branches only. Any staff account used to get the guest's
+        // whole history - every other chain's branches, dates and amounts included.
+        if (caller.getRole() != Role.CUSTOMER && caller.getRole() != Role.ADMIN) {
+            Map<Long, Boolean> visible = new HashMap<>();
+            bookings = bookings.stream()
+                    .filter(b -> b.getHotel() != null
+                            && visible.computeIfAbsent(
+                                    b.getHotel().getId(), id -> accessGuard.canSeeBranch(caller, id)))
                     .toList();
         }
-        return bookingRepository
-                .findAllByCustomer_IdAndBookingStatus(customerId, BookingStatus.valueOf(bookingStatus))
-                .stream()
-                .map(this::convertToListBookingResponse)
-                .toList();
+        return bookings.stream().map(this::convertToListBookingResponse).toList();
     }
 
     ListBookingResponse convertToListBookingResponse(Booking booking) {
