@@ -23,4 +23,13 @@ public interface PayrollRepository extends JpaRepository<Payroll, Long> {
             @Param("statuses") Collection<PayrollStatus> statuses,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
+
+    /** Payslips of one employee dated within [from, to], leaving one payslip out (null = none). */
+    @Query("select count(p) > 0 from Payroll p where p.employee.id = :employeeId and p.month between :from and :to"
+            + " and (:exceptId is null or p.id <> :exceptId)")
+    boolean existsInMonth(
+            @Param("employeeId") Long employeeId,
+            @Param("from") java.time.LocalDate from,
+            @Param("to") java.time.LocalDate to,
+            @Param("exceptId") Long exceptId);
 }

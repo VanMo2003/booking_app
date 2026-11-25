@@ -891,7 +891,8 @@ revenue (by date/month/year/week, pre-existing) and the detailed set — `occupa
   `ExcelReportServiceImplTest` mocks `ReportService` and reads the workbook back.
 - **Summary extras.** Each `RevenuePeriodDTO` also carries average stay / lead time (from
   `CompletedBookingRow` dates and `Booking.onCreate`), cancelled revenue, and profit after payroll:
-  `PayrollRepository.findCosts` (APPROVED/PAID payslips of branch employees - managers have none) spread
+  `PayrollRepository.findCosts` (APPROVED/PAID payslips of branch employees - managers have none; one payslip per
+  employee per calendar month, `PayrollOnePerMonthTest`, or the month's cost doubled) spread
   per day of each payslip's month by `RevenueFigures.payrollCost`. `byCustomerType` (NEW/RETURNING) is
   set by `revenueSummary` after `RevenueFigures.summary`, from `findCustomerIdsBefore(from)`.
 - **Per-room, weekday, staff, top customers** all merge plain rows in `RevenueFigures` (`rooms`,

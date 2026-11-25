@@ -34,6 +34,7 @@ public class PayrollServiceImpl implements PayrollService {
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + req.getEmployeeId()));
         accessGuard.requireBranchManagerEditor(employee.getHotel().getId());
 
+        requireOneSlipPerMonth(employee.getId(), req.getMonth(), null);
         Payroll entity = payrollMapper.toEntity(req);
         entity.setEmployee(employee);
         return payrollMapper.toResponse(payrollRepository.save(entity));
@@ -45,6 +46,9 @@ public class PayrollServiceImpl implements PayrollService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payroll not found id=" + id));
         accessGuard.requireBranchManagerEditor(entity.getEmployee().getHotel().getId());
+        if (req.getMonth() != null) {
+            requireOneSlipPerMonth(entity.getEmployee().getId(), req.getMonth(), entity.getId());
+        }
         payrollMapper.updateEntity(entity, req);
         return payrollMapper.toResponse(payrollRepository.save(entity));
     }
@@ -73,5 +77,19 @@ public class PayrollServiceImpl implements PayrollService {
                 .orElseThrow(() -> new ResourceNotFoundException("Payroll not found id=" + id));
         accessGuard.requireBranchManagerEditor(entity.getEmployee().getHotel().getId());
         payrollRepository.delete(entity);
+    }
+
+    /**
+     * One payslip per employee per month. A second one was accepted, and the profit reports spread every APPROVED/PAID
+     * payslip over its month - the month's payroll cost doubled.
+     */
+    private void requireOneSlipPerMonth(Long employeeId, java.time.LocalDate month, Long exceptId) {
+        if (month == null) {
+            throw new IllegalArgumentException("Chọn tháng của phiếu lương.");
+        }
+        java.time.YearMonth ym = java.time.YearMonth.from(month);
+        if (payrollRepository.existsInMonth(employeeId, ym.atDay(1), ym.atEndOfMonth(), exceptId)) {
+            throw new IllegalArgumentException("Nhân viên này đã có phiếu lương tháng " + ym + ".");
+        }
     }
 }
