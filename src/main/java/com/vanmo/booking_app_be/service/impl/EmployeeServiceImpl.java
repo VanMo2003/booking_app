@@ -73,7 +73,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         Employee entity = employeeRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getHotel().getId());
         employeeMapper.updateEntity(entity, req);
         return employeeMapper.toResponse(employeeRepository.save(entity));
     }
@@ -114,7 +114,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         Employee entity = employeeRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getHotel().getId());
         employeeRepository.delete(entity);
     }
 }

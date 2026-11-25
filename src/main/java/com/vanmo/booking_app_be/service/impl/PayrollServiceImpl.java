@@ -32,7 +32,7 @@ public class PayrollServiceImpl implements PayrollService {
         Employee employee = employeeRepository
                 .findById(req.getEmployeeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + req.getEmployeeId()));
-        accessGuard.requireBranchManagerOrAbove(employee.getHotel().getId());
+        accessGuard.requireBranchManagerEditor(employee.getHotel().getId());
 
         Payroll entity = payrollMapper.toEntity(req);
         entity.setEmployee(employee);
@@ -44,7 +44,7 @@ public class PayrollServiceImpl implements PayrollService {
         Payroll entity = payrollRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payroll not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getEmployee().getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getEmployee().getHotel().getId());
         payrollMapper.updateEntity(entity, req);
         return payrollMapper.toResponse(payrollRepository.save(entity));
     }
@@ -71,7 +71,7 @@ public class PayrollServiceImpl implements PayrollService {
         Payroll entity = payrollRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payroll not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getEmployee().getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getEmployee().getHotel().getId());
         payrollRepository.delete(entity);
     }
 }

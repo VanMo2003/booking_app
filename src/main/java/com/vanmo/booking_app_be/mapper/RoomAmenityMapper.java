@@ -14,6 +14,9 @@ public interface RoomAmenityMapper {
     @Mapping(target = "amenity", ignore = true)
     RoomAmenity toEntity(RoomAmenityCreateRequest req);
 
+    // A link stays on its room: the request's "room" object used to be copied as is, so a link could be moved onto
+    // any room of any branch.
+    @Mapping(target = "room", ignore = true)
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void updateEntity(@MappingTarget RoomAmenity entity, RoomAmenityUpdateRequest req);
 

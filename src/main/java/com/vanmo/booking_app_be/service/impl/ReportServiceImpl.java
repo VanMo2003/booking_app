@@ -506,7 +506,7 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional
     public TargetProgressResponse setRevenueTarget(RevenueTargetRequest req) {
-        Hotel hotel = accessGuard.requireBranchManagerOrAbove(req.getHotelId());
+        Hotel hotel = accessGuard.requireBranchManagerEditor(req.getHotelId());
         YearMonth month = parseMonth(req.getMonth());
         RevenueTarget target = revenueTargetRepository
                 .findByHotel_IdAndMonth(hotel.getId(), month.atDay(1))

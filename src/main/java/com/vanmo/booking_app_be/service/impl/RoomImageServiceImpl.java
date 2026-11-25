@@ -75,7 +75,7 @@ public class RoomImageServiceImpl implements RoomImageService {
         RoomImage entity = roomImageRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("RoomImage not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getRoom().getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getRoom().getHotel().getId());
         roomImageRepository.delete(entity);
     }
 }

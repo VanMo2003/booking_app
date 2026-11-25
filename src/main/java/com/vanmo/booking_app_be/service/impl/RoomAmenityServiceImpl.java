@@ -24,6 +24,16 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RoomAmenityServiceImpl implements RoomAmenityService {
 
+    /** An amenity is a branch's own list: putting branch B's amenity on branch A's room shows it on A's page. */
+    static void requireSameBranch(Room room, Amenity amenity) {
+        Long roomHotel = room.getHotel() == null ? null : room.getHotel().getId();
+        Long amenityHotel =
+                amenity.getHotel() == null ? null : amenity.getHotel().getId();
+        if (roomHotel == null || !roomHotel.equals(amenityHotel)) {
+            throw new IllegalArgumentException("Tiện nghi và phòng phải thuộc cùng một cơ sở.");
+        }
+    }
+
     private final RoomAmenityRepository roomAmenityRepository;
     private final RoomRepository roomRepository;
     private final AmenityRepository amenityRepository;
@@ -40,6 +50,7 @@ public class RoomAmenityServiceImpl implements RoomAmenityService {
         Amenity amenity = amenityRepository
                 .findById(req.getAmenityId())
                 .orElseThrow(() -> new ResourceNotFoundException("Amenity not found"));
+        requireSameBranch(room, amenity);
 
         RoomAmenity entity = roomAmenityMapper.toEntity(req);
         entity.setRoom(room);
@@ -78,7 +89,7 @@ public class RoomAmenityServiceImpl implements RoomAmenityService {
         RoomAmenity entity = roomAmenityRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("RoomAmenity not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getRoom().getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getRoom().getHotel().getId());
         roomAmenityRepository.delete(entity);
     }
 }

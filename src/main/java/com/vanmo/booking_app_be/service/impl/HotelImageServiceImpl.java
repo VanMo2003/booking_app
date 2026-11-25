@@ -27,7 +27,7 @@ public class HotelImageServiceImpl implements HotelImageService {
 
     @Override
     public HotelImageResponse create(HotelImageCreateRequest req) {
-        Hotel hotel = accessGuard.requireBranchStaffOrAbove(req.getHotelId());
+        Hotel hotel = accessGuard.requireBranchEditor(req.getHotelId());
         HotelImage entity = hotelImageMapper.toEntity(req);
         entity.setHotel(hotel);
         return hotelImageMapper.toResponse(hotelImageRepository.save(entity));
@@ -38,7 +38,7 @@ public class HotelImageServiceImpl implements HotelImageService {
         HotelImage entity = hotelImageRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("HotelImage not found id=" + id));
-        accessGuard.requireBranchStaffOrAbove(entity.getHotel().getId());
+        accessGuard.requireBranchEditor(entity.getHotel().getId());
         hotelImageMapper.updateEntity(entity, req);
         return hotelImageMapper.toResponse(hotelImageRepository.save(entity));
     }
@@ -63,7 +63,7 @@ public class HotelImageServiceImpl implements HotelImageService {
         HotelImage entity = hotelImageRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("HotelImage not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getHotel().getId());
         hotelImageRepository.delete(entity);
     }
 }

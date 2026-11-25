@@ -103,7 +103,7 @@ public class HotelServiceImpl implements HotelService {
 
     @Override
     public ListHotelResponse update(Long id, HotelUpdateRequest req) {
-        Hotel hotel = accessGuard.requireBranchManagerOrAbove(id);
+        Hotel hotel = accessGuard.requireBranchManagerEditor(id);
         hotelMapper.updateEntity(hotel, req);
         return hotelMapper.toResponse(hotelRepository.save(hotel));
     }
@@ -187,7 +187,7 @@ public class HotelServiceImpl implements HotelService {
 
     @Override
     public List<String> uploadImages(Long hotelId, List<MultipartFile> files) {
-        Hotel hotel = accessGuard.requireBranchManagerOrAbove(hotelId);
+        Hotel hotel = accessGuard.requireBranchManagerEditor(hotelId);
 
         List<String> urls =
                 files.stream().map(fileStorageService::uploadHotelImage).toList();

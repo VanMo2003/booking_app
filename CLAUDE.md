@@ -337,7 +337,13 @@ login) go through `AccessGuard.requireBranchEditor` / `requireBranchManagerEdito
 are the same: admins read them but can't create, edit, confirm, cancel, complete, pay or delete
 them. The direct `POST /bookingRooms` / `/bookingServices` also require the room or service to belong to the
 booking's branch (`requireSameBranch`, `BookingLineBranchTest`) - the guard used to look only at the booking, so a
-branch could block another branch's room on its calendar. In `AccountServiceImpl`, an admin can only lock/unlock an
+branch could block another branch's room on its calendar. The same goes for payslips (`/payrolls` writes),
+editing staff (`PUT`/`DELETE /employees/{id}`), the branch itself (`PUT /hotels/{id}`, its images), hotel images,
+deleting room images and room-amenity links, and monthly targets (`POST /reports/targets`): they used
+`requireBranchManagerOrAbove`/`StaffOrAbove`, which let admin through, and now take the editor variants (folder 08
+pins the branch edit and the target). Manual `/reports` rows stay admin-maintained. A room-amenity link can no
+longer be moved to another room by `PUT` (`RoomAmenityMapper` ignores `room`), and its amenity must belong to the
+room's branch (`RoomAmenityBranchTest`). In `AccountServiceImpl`, an admin can only lock/unlock an
 account (`status`); role changes are rejected for everyone, password changes are allowed only for
 the account holder, and `GET /accounts` / `DELETE /accounts/{id}` are admin-only (delete also removes
 the account's notifications and device tokens). The catalog (`/roomTypes`, `/positions`) is still
