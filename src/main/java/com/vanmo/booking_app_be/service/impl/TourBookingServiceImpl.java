@@ -82,6 +82,7 @@ public class TourBookingServiceImpl implements TourBookingService {
     private final TourBookingRepository tourBookingRepository;
     private final BookingRepository bookingRepository;
     private final BookingRoomRepository bookingRoomRepository;
+    private final com.vanmo.booking_app_be.repository.RoomRepository roomRepository;
     private final TourRepository tourRepository;
     private final CustomerRepository customerRepository;
     private final ConversationRepository conversationRepository;
@@ -460,6 +461,7 @@ public class TourBookingServiceImpl implements TourBookingService {
                     + ").");
         }
         Map<Long, Room> byId = packageRooms.stream().collect(Collectors.toMap(Room::getId, room -> room));
+        roomRepository.lockForBooking(chosen);
         Set<Long> free = freeRooms(packageRooms, stay).stream().map(Room::getId).collect(Collectors.toSet());
         List<Room> rooms = new ArrayList<>();
         for (Long id : chosen) {

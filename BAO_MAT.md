@@ -39,6 +39,7 @@ Mọi kiểm tra quyền sở hữu nằm ở `AccessGuard`, gọi từ tầng s
 | Khách không tự ghi "đã thanh toán" cho đơn của mình | Ghi nhận khoản tiền không có thật |
 | Chỉ chủ đơn hoặc cơ sở mới tạo link VNPay | Người lạ kéo dài hạn thanh toán để giữ phòng của người khác |
 | Sửa đơn: đổi ngày/phòng được kiểm tra trùng lịch; trạng thái chỉ đổi qua nút Xác nhận/Huỷ/Hoàn tất | Trùng phòng; huỷ không ghi lại ai huỷ, khi nào |
+| Khoá dòng phòng (`SELECT ... FOR UPDATE`) trước khi kiểm tra phòng trống | Hai người đặt cùng một phòng cùng lúc đều thành công |
 | Cơ sở tạm ngừng không nhận đơn của khách | Đặt vào cơ sở đã đóng |
 | Giá, tổng tiền, lương không được âm; số lượng ≥ 1 | Doanh thu âm làm sai báo cáo |
 
@@ -63,6 +64,6 @@ Mọi kiểm tra quyền sở hữu nằm ở `AccessGuard`, gọi từ tầng s
 
 ## 6. Kiểm thử
 
-- 351 test đơn vị (`./mvnw test '-Dtest=!BookingAppBeApplicationTests'`) và một test khởi động cả ứng dụng với
+- 352 test đơn vị (`./mvnw test '-Dtest=!BookingAppBeApplicationTests'`) và một test khởi động cả ứng dụng với
   MySQL thật, đều chạy trong GitLab CI.
 - Bộ Postman (`scripts/run-postman.ps1`) chạy toàn bộ API từ đầu tới cuối, gồm các trường hợp bị từ chối.

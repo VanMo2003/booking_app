@@ -100,6 +100,7 @@ public class BookingServiceImpl implements BookingService {
             throw new IllegalArgumentException("Checkout date must be after checkin date");
         }
 
+        roomRepository.lockForBooking(req.getRooms());
         for (Long roomId : req.getRooms()) {
             boolean isBooked =
                     bookingRoomRepository.existsRoomBooked(roomId, req.getCheckinDate(), req.getCheckoutDate());
@@ -215,6 +216,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public BookingResponse update(Long id, BookingUpdateRequest req) {
         Booking entity = bookingRepository
                 .findById(id)
@@ -555,6 +557,12 @@ public class BookingServiceImpl implements BookingService {
                     + " đơn chờ xác nhận - cơ sở cần xác nhận hoặc khách huỷ bớt trước khi đặt thêm.");
         }
 
+        List<Room> branchRooms = roomRepository.findAllByHotel_Id(hotel.getId());
+        roomRepository.lockForBooking(branchRooms.stream()
+                .filter(candidate ->
+                        roomNumbers.stream().anyMatch(n -> n.strip().equalsIgnoreCase(candidate.getRoomNumber())))
+                .map(Room::getId)
+                .toList());
         List<Room> rooms = new ArrayList<>();
         for (String number : roomNumbers.stream().map(String::strip).distinct().toList()) {
             Room room = roomRepository.findAllByHotel_Id(hotel.getId()).stream()
@@ -651,6 +659,7 @@ public class BookingServiceImpl implements BookingService {
             if (rooms.isEmpty()) {
                 throw invalidBooking("Chọn ít nhất một phòng.");
             }
+            roomRepository.lockForBooking(rooms.stream().map(Room::getId).toList());
             for (Room room : rooms) {
                 if (bookingRoomRepository.existsRoomBookedByOthers(room.getId(), checkin, checkout, entity.getId())) {
                     throw invalidBooking("Phòng " + room.getRoomNumber() + " đã có đơn khác trong những ngày này.");

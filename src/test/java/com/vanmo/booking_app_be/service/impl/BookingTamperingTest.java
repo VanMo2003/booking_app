@@ -472,4 +472,16 @@ class BookingTamperingTest {
 
         assertThatThrownBy(() -> service.update(78L, req)).isInstanceOf(AppException.class);
     }
+
+    @Test
+    void theRoomsAreLockedBeforeTheirAvailabilityIsChecked() {
+        when(accessGuard.currentAccount()).thenReturn(guestAccount);
+
+        service.create(request(101L, null, null));
+
+        // Two requests for the same room used to both pass the check and both be saved.
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(roomRepository, bookingRoomRepository);
+        order.verify(roomRepository).lockForBooking(Set.of(101L));
+        order.verify(bookingRoomRepository).existsRoomBooked(org.mockito.ArgumentMatchers.eq(101L), any(), any());
+    }
 }
