@@ -88,6 +88,9 @@ public class BookingServiceImpl implements BookingService {
             throw invalidBooking("Chọn ít nhất một phòng.");
         }
 
+        if (req.getCheckinDate() == null || req.getCheckoutDate() == null) {
+            throw invalidBooking("Chọn ngày nhận và ngày trả phòng.");
+        }
         if (req.getCheckinDate().isAfter(req.getCheckoutDate())
                 || req.getCheckinDate().isEqual(req.getCheckoutDate())) {
             throw new IllegalArgumentException("Checkout date must be after checkin date");
@@ -134,6 +137,7 @@ public class BookingServiceImpl implements BookingService {
         booking.setHotel(hotel);
         booking.setCustomer(customer);
         if (caller.getRole() == Role.CUSTOMER) {
+            checkGuestStay(req.getCheckinDate(), req.getCheckoutDate(), TourPricing.today());
             // Both used to come from the request: a guest could book at 1 đ, or create the booking already
             // CONFIRMED - or COMPLETED, which the revenue reports count.
             booking.setBookingStatus(BookingStatus.PENDING);
@@ -751,5 +755,19 @@ public class BookingServiceImpl implements BookingService {
         ServiceInfoResponse serviceInfoResponse = serviceMapper.toInfoResponse(bookingService.getService());
         bookingServiceResponse.setServiceInfo(serviceInfoResponse);
         return bookingServiceResponse;
+    }
+
+    /**
+     * A cash booking waits unpaid with no deadline and blocks its rooms until the branch cancels it, so with no limit
+     * one guest account could hold a room for years. Same limits as a booking placed by the chat assistant; the front
+     * desk is not limited, it can see what it is agreeing to.
+     */
+    static void checkGuestStay(LocalDate checkin, LocalDate checkout, LocalDate today) {
+        if (ChronoUnit.DAYS.between(checkin, checkout) > MAX_NIGHTS) {
+            throw invalidBooking("Mỗi đơn đặt tối đa " + MAX_NIGHTS + " đêm - ở dài hơn, hãy liên hệ cơ sở.");
+        }
+        if (checkin.isAfter(today.plusDays(MAX_STAY_DAYS_AHEAD))) {
+            throw invalidBooking("Chỉ đặt trước được tối đa " + MAX_STAY_DAYS_AHEAD + " ngày.");
+        }
     }
 }
