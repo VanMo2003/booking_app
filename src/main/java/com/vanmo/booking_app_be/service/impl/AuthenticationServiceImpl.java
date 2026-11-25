@@ -105,6 +105,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         boolean authenticated = passwordEncoder.matches(password, hash) && account != null;
 
         if (!authenticated) throw new AppException(ErrorCode.INCORRECT_ACCOUNT_OR_PASSWORD);
+        // After the password check, so the lock is only news to someone who knows the password.
+        if (account.isLockedOut()) throw new AppException(ErrorCode.ACCOUNT_LOCKED);
 
         String jit = UUID.randomUUID().toString();
         var accessToken = generateToken(account, "ACCESS", jit);
@@ -173,6 +175,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         Account account = accountRepository
                 .findByUsername(username)
                 .orElseThrow(() -> new AppException(ErrorCode.UN_AUTHENTICATED));
+        if (account.isLockedOut()) {
+            throw new AppException(ErrorCode.ACCOUNT_LOCKED);
+        }
 
         String jitNew = UUID.randomUUID().toString();
         var accessToken = generateToken(account, "ACCESS", jitNew);

@@ -59,6 +59,9 @@ public class ChatHandshakeInterceptor implements HandshakeInterceptor {
                 account = null;
             }
         }
+        if (account != null && account.isLockedOut()) {
+            account = null;
+        }
         if (account == null || account.getRole() == Role.ADMIN) {
             response.setStatusCode(account == null ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN);
             return false;

@@ -46,9 +46,14 @@ public class AccessGuard {
                 || !authentication.isAuthenticated()) {
             throw new AppException(ErrorCode.UN_AUTHENTICATED);
         }
-        return accountRepository
+        Account account = accountRepository
                 .findByUsername(authentication.getName())
                 .orElseThrow(() -> new AppException(ErrorCode.UN_AUTHENTICATED));
+        // A token outlives the lock by up to 10 h; every guarded call comes through here, so this is where it bites.
+        if (account.isLockedOut()) {
+            throw new AppException(ErrorCode.ACCOUNT_LOCKED);
+        }
+        return account;
     }
 
     /** The signed-in account, or null for an anonymous caller (public endpoints that answer more when signed in). */
@@ -59,7 +64,11 @@ public class AccessGuard {
                 || !authentication.isAuthenticated()) {
             return null;
         }
-        return accountRepository.findByUsername(authentication.getName()).orElse(null);
+        // A locked account reads the public pages as anybody does.
+        return accountRepository
+                .findByUsername(authentication.getName())
+                .filter(account -> !account.isLockedOut())
+                .orElse(null);
     }
 
     public void requireAdmin() {

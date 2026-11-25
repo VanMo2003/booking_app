@@ -40,7 +40,19 @@ public class Account {
     @Enumerated(EnumType.STRING)
     Role role;
 
+    /**
+     * Legacy column, always true. It was meant as the admin's lock but nothing ever read it, and every staff account
+     * was created with false (Lombok's builder ignored the DTO's default) - so it cannot tell a locked account from a
+     * normal one. {@link #locked} is the lock; the API's "status" is its opposite.
+     */
     boolean status;
+
+    /** Set by an admin; null (every row from before the column) means not locked. */
+    Boolean locked;
+
+    public boolean isLockedOut() {
+        return Boolean.TRUE.equals(locked);
+    }
 
     @CreationTimestamp
     @Column(updatable = false)

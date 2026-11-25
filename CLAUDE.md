@@ -358,7 +358,16 @@ longer be moved to another room by `PUT` (`RoomAmenityMapper` ignores `room`), a
 room's branch (`RoomAmenityBranchTest`). In `AccountServiceImpl`, an admin can only lock/unlock an
 account (`status`); role changes are rejected for everyone, password changes are allowed only for
 the account holder, and `GET /accounts` / `DELETE /accounts/{id}` are admin-only (delete also removes
-the account's notifications and device tokens). The catalog (`/roomTypes`, `/positions`) is still
+the account's notifications and device tokens).
+
+**Locking an account works now.** The lock is `Account.locked` (null = not locked); the API's `status` is
+`!locked` both ways (`AccountMapper`). The old `status` column was stored and never read - a locked account kept
+logging in and calling everything - and every staff account was created with `status = false` because Lombok's
+builder ignores the DTO's `= true`, so that column cannot tell a lock from a normal account; it is now always true and
+unused. A locked account gets `ACCOUNT_LOCKED` (1026, 403) at login (after the password check), on refresh, from
+`AccessGuard.currentAccount` (so an unexpired token stops working at once), from `POST /ws/ticket` and the socket
+handshake; `currentAccountOrNull` treats it as anonymous. An admin account cannot be locked (`AccountLockTest`;
+folder 08 locks cust_two, checks the token and the login, and unlocks). The catalog (`/roomTypes`, `/positions`) is still
 managed by admins - and now enforced: their create/update/delete call `accessGuard.requireAdmin()`. Before, any
 signed-in account, a guest included, could create, rename or delete a room type or position shared by every hotel.
 `GET /accounts/{id}` is `requireSelfOrAdmin` (it used to hand any caller every account's username and role).

@@ -35,6 +35,9 @@ public class ChatTicketController {
         Account account = accountRepository
                 .findByUsername(principal.getName())
                 .orElseThrow(() -> new AppException(ErrorCode.UN_AUTHENTICATED));
+        if (account.isLockedOut()) {
+            throw new AppException(ErrorCode.ACCOUNT_LOCKED);
+        }
         // Same rule as the handshake itself: chats are private, admins have none.
         if (account.getRole() == Role.ADMIN) {
             throw new AppException(ErrorCode.UN_AUTHORIZED);

@@ -91,6 +91,12 @@ public class AccountServiceImpl implements AccountService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found id=" + id));
         accountMapper.updateEntity(entity, req);
+        if (req.getStatus() != null) {
+            if (!req.getStatus() && entity.getRole() == Role.ADMIN) {
+                throw new AppException(ErrorCode.UN_AUTHORIZED, "Không khoá được tài khoản quản trị.");
+            }
+            entity.setLocked(!req.getStatus());
+        }
         if (req.getPassword() != null) {
             PasswordPolicy.require(entity.getUsername(), req.getPassword());
             entity.setPassword(passwordEncoder.encode(req.getPassword()));

@@ -36,7 +36,8 @@ public enum ErrorCode {
     TOO_MANY_REQUESTS(1023, "Quá nhiều yêu cầu từ địa chỉ này, thử lại sau ít phút", HttpStatus.TOO_MANY_REQUESTS),
     // Message comes from PasswordPolicy, in Vietnamese, saying which rule failed.
     WEAK_PASSWORD(1024, "Mật khẩu chưa đủ mạnh", HttpStatus.BAD_REQUEST),
-    DATA_CONFLICT(1025, "Dữ liệu trùng hoặc đang được dùng ở nơi khác", HttpStatus.CONFLICT);
+    DATA_CONFLICT(1025, "Dữ liệu trùng hoặc đang được dùng ở nơi khác", HttpStatus.CONFLICT),
+    ACCOUNT_LOCKED(1026, "Tài khoản đã bị khoá, hãy liên hệ quản trị viên", HttpStatus.FORBIDDEN);
 
     private int code;
     private String message;
