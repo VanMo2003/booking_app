@@ -438,6 +438,7 @@ public class BookingServiceImpl implements BookingService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found id=" + bookingId));
         requireBookingEditor(booking);
+        checkGuestPaymentStatus(accessGuard.currentAccount(), booking.getPaymentStatus(), paymentStatus);
 
         booking.setPaymentStatus(paymentStatus);
 
@@ -910,6 +911,21 @@ public class BookingServiceImpl implements BookingService {
     static void requireOpenForGuests(Hotel hotel) {
         if (!hotel.isActive()) {
             throw invalidBooking("Cơ sở " + hotel.getName() + " đang tạm ngừng nhận đặt phòng.");
+        }
+    }
+
+    /**
+     * PUT /bookings/{id}/payment-status let a guest mark their own booking PAID - money nobody received, counted by
+     * the collections report. A guest's session only ever reaches this through the VNPay callback, which records a
+     * failed or abandoned attempt; PAID comes from {@code markPaidByVnPay} after the signed amount check, or from
+     * the front desk.
+     */
+    static void checkGuestPaymentStatus(Account caller, PaymentStatus current, PaymentStatus wanted) {
+        if (caller.getRole() != Role.CUSTOMER) {
+            return;
+        }
+        if (wanted == PaymentStatus.PAID || current == PaymentStatus.PAID) {
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Trạng thái thanh toán do cơ sở hoặc VNPay ghi nhận.");
         }
     }
 

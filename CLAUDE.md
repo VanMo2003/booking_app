@@ -330,7 +330,9 @@ services must be the branch's, new dates or rooms are checked against the other 
 `Booking.bookingServices` has `orphanRemoval` for this. Request DTO fields with an initializer
 (`boolean active = true`) carry `@Builder.Default`: without it Lombok's builder drops the default, which is how every
 staff account came to be created with `status = false`.
-**VNPay** charges the booking's own total (`PaymentServiceImpl.payableVnd`) - the `amount` parameter is accepted for
+A guest may not set `PAID` (or touch a paid booking) through `PUT /bookings/{id}/payment-status`
+(`checkGuestPaymentStatus`; folder 08 pins it) - it used to let a guest mark their own booking paid; in a guest's
+session that method is only the VNPay callback recording FAILED/UNPAID. **VNPay** charges the booking's own total (`PaymentServiceImpl.payableVnd`) - the `amount` parameter is accepted for
 old app builds and ignored - and the callback marks a booking `PAID` only when `vnp_Amount` equals that total
 (`PaymentController.paidInFull`); once a booking is PAID the callback changes nothing and answers `PAYMENT_ALREADY_DONE`
 (`alreadySettled`, `PaymentReplayTest`) - a signed callback URL can be replayed, and an old failed one or any one past

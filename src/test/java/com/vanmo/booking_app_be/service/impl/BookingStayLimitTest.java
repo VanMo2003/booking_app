@@ -46,4 +46,30 @@ class BookingStayLimitTest {
                         Hotel.builder().id(1L).name("A").active(false).build()))
                 .isInstanceOf(AppException.class);
     }
+
+    @Test
+    void aGuestCannotMarkTheirOwnBookingPaid() {
+        com.vanmo.booking_app_be.entity.Account guest = com.vanmo.booking_app_be.entity.Account.builder()
+                .id("g")
+                .role(com.vanmo.booking_app_be.entity.enums.Role.CUSTOMER)
+                .build();
+        com.vanmo.booking_app_be.entity.Account desk = com.vanmo.booking_app_be.entity.Account.builder()
+                .id("s")
+                .role(com.vanmo.booking_app_be.entity.enums.Role.STAFF)
+                .build();
+        var unpaid = com.vanmo.booking_app_be.entity.enums.PaymentStatus.UNPAID;
+        var paid = com.vanmo.booking_app_be.entity.enums.PaymentStatus.PAID;
+        var failed = com.vanmo.booking_app_be.entity.enums.PaymentStatus.FAILED;
+
+        assertThatThrownBy(() -> BookingServiceImpl.checkGuestPaymentStatus(guest, unpaid, paid))
+                .isInstanceOf(AppException.class);
+        // Nor undo a payment.
+        assertThatThrownBy(() -> BookingServiceImpl.checkGuestPaymentStatus(guest, paid, unpaid))
+                .isInstanceOf(AppException.class);
+        // What the VNPay callback records in the guest's session.
+        assertThatCode(() -> BookingServiceImpl.checkGuestPaymentStatus(guest, unpaid, failed))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> BookingServiceImpl.checkGuestPaymentStatus(desk, unpaid, paid))
+                .doesNotThrowAnyException();
+    }
 }
