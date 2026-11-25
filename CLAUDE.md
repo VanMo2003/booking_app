@@ -290,7 +290,8 @@ booking like the branch. Now: every room and service must exist and belong to th
 that screen to the branch team), and confirm/complete are refused to guests (`requireBranchSide`); cancel stays.
 A guest's own booking is also capped like a chat booking (`checkGuestStay`: `MAX_NIGHTS` 30, check-in at most
 `MAX_STAY_DAYS_AHEAD` 365 days out, `BookingStayLimitTest`) - an unpaid cash booking has no deadline, so one account
-could otherwise hold a room for years; the front desk is not capped.
+could otherwise hold a room for years; the front desk is not capped. For the same reason a guest holds at most
+`MAX_OPEN_GUEST_BOOKINGS` (5) `PENDING` bookings at once, across branches.
 **VNPay** charges the booking's own total (`PaymentServiceImpl.payableVnd`) - the `amount` parameter is accepted for
 old app builds and ignored - and the callback marks a booking `PAID` only when `vnp_Amount` equals that total
 (`PaymentController.paidInFull`); before, a URL could be created for any amount, paid, and the signed callback

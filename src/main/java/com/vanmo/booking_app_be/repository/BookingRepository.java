@@ -470,4 +470,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("checkin") LocalDate checkin,
             @Param("checkout") LocalDate checkout,
             @Param("statuses") Collection<BookingStatus> statuses);
+
+    /** Open bookings a guest holds - the cap on self-service bookings counts these. */
+    long countByCustomer_IdAndBookingStatus(Long customerId, BookingStatus bookingStatus);
 }

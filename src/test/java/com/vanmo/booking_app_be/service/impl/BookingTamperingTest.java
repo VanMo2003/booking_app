@@ -334,4 +334,17 @@ class BookingTamperingTest {
         when(accessGuard.currentAccount()).thenReturn(guestAccount);
         assertThat(service.getAllByCustomer(5L, "")).hasSize(2);
     }
+
+    @Test
+    void aGuestHoldsAtMostFiveUnconfirmedBookings() {
+        when(accessGuard.currentAccount()).thenReturn(guestAccount);
+        when(bookingRepository.countByCustomer_IdAndBookingStatus(5L, BookingStatus.PENDING))
+                .thenReturn((long) BookingServiceImpl.MAX_OPEN_GUEST_BOOKINGS);
+
+        assertThatThrownBy(() -> service.create(request(101L, null, null))).isInstanceOf(AppException.class);
+
+        // The front desk is not counted against: it books for walk-ins all day.
+        when(accessGuard.currentAccount()).thenReturn(staffAccount);
+        service.create(request(101L, null, null));
+    }
 }

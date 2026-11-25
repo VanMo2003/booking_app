@@ -76,6 +76,9 @@ public class BookingServiceImpl implements BookingService {
 
     private static final int MAX_NIGHTS = 30;
 
+    /** Unconfirmed bookings a guest may hold at once, across all branches. */
+    static final int MAX_OPEN_GUEST_BOOKINGS = 5;
+
     private static final String CHAT_BOOKING_NOTE = "Đặt qua trợ lý AI trong tin nhắn.";
 
     private static final java.util.Set<BookingStatus> OPEN_BOOKING_STATUSES =
@@ -138,6 +141,12 @@ public class BookingServiceImpl implements BookingService {
         booking.setCustomer(customer);
         if (caller.getRole() == Role.CUSTOMER) {
             checkGuestStay(req.getCheckinDate(), req.getCheckoutDate(), TourPricing.today());
+            // Each stay is capped, but nothing capped how many: one account could block every room of a branch.
+            if (bookingRepository.countByCustomer_IdAndBookingStatus(customer.getId(), BookingStatus.PENDING)
+                    >= MAX_OPEN_GUEST_BOOKINGS) {
+                throw invalidBooking("Bạn đang có " + MAX_OPEN_GUEST_BOOKINGS
+                        + " đơn chờ xác nhận - hãy đợi cơ sở xác nhận hoặc huỷ bớt trước khi đặt thêm.");
+            }
             // Both used to come from the request: a guest could book at 1 đ, or create the booking already
             // CONFIRMED - or COMPLETED, which the revenue reports count.
             booking.setBookingStatus(BookingStatus.PENDING);
