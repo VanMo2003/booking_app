@@ -272,7 +272,7 @@ public class ChatAssistant {
         rateLimiter.check("suggest:" + caller.getId(), 30, Duration.ofMinutes(10));
         List<ChatMessage> history = history(conversationId);
         if (history.isEmpty()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "The guest hasn't written anything yet");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Khách chưa gửi tin nào để trả lời.");
         }
         Reply reply = generate(conversation, history, Mode.SUGGEST);
         return AiSuggestionResponse.builder()

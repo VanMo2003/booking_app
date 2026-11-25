@@ -125,7 +125,7 @@ public class BookingServiceImpl implements BookingService {
             if (customer == null
                     || customer.getAccount() == null
                     || !customer.getAccount().getId().equals(caller.getId())) {
-                throw new AppException(ErrorCode.UN_AUTHORIZED, "Customers can only book for themselves");
+                throw new AppException(ErrorCode.UN_AUTHORIZED, "Khách chỉ đặt được cho chính mình.");
             }
         } else {
             accessGuard.requireBranchEditor(req.getHotelId());
@@ -463,11 +463,14 @@ public class BookingServiceImpl implements BookingService {
         requireBookingEditor(booking);
 
         if (booking.getPaymentStatus() == PaymentStatus.PAID) {
-            throw new AppException(ErrorCode.PAYMENT_METHOD_LOCKED, "Paid bookings keep their payment method");
+            throw new AppException(
+                    ErrorCode.PAYMENT_METHOD_LOCKED, "Đơn đã thanh toán nên không đổi được phương thức thanh toán.");
         }
         if (booking.getBookingStatus() == BookingStatus.COMPLETED
                 || booking.getBookingStatus() == BookingStatus.CANCELED) {
-            throw new AppException(ErrorCode.PAYMENT_METHOD_LOCKED, "Closed bookings keep their payment method");
+            throw new AppException(
+                    ErrorCode.PAYMENT_METHOD_LOCKED,
+                    "Đơn đã hoàn tất hoặc đã huỷ nên không đổi được phương thức thanh toán.");
         }
 
         // Same method again is a no-op: re-picking VNPay must not restart a running payment window.
@@ -881,7 +884,7 @@ public class BookingServiceImpl implements BookingService {
         try {
             return PaymentMethod.valueOf(raw.trim());
         } catch (IllegalArgumentException e) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Unknown payment method: " + raw);
+            throw new AppException(ErrorCode.BAD_REQUEST, "Phương thức thanh toán không hợp lệ: " + raw);
         }
     }
 

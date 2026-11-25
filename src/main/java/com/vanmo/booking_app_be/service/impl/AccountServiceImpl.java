@@ -50,7 +50,7 @@ public class AccountServiceImpl implements AccountService {
                     ErrorCode.BAD_REQUEST, "Staff accounts must be created via POST /employees");
             case HOTEL_OWNER -> throw new AppException(
                     ErrorCode.BAD_REQUEST, "Hotel owner accounts must register via POST /owner-registrations");
-            case ADMIN -> throw new AppException(ErrorCode.UN_AUTHORIZED, "Admin accounts cannot be created");
+            case ADMIN -> throw new AppException(ErrorCode.UN_AUTHORIZED, "Không tạo được tài khoản quản trị.");
             case HOTEL_MANAGER -> accessGuard.requireApprovedOwner();
         }
 
@@ -77,17 +77,17 @@ public class AccountServiceImpl implements AccountService {
         boolean isSelf = current.getId().equals(id);
 
         if (req.getRole() != null) {
-            throw new AppException(ErrorCode.UN_AUTHORIZED, "Account role cannot be changed");
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Không thể đổi vai trò của tài khoản.");
         }
         if (!isAdmin && !isSelf) {
             throw new AppException(ErrorCode.UN_AUTHORIZED);
         }
         // An admin's review lever is locking/unlocking; only the account holder changes its own password.
         if (!isSelf && req.getPassword() != null) {
-            throw new AppException(ErrorCode.UN_AUTHORIZED, "Only the account holder can change its password");
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Chỉ chủ tài khoản mới đổi được mật khẩu.");
         }
         if (!isAdmin && req.getStatus() != null) {
-            throw new AppException(ErrorCode.UN_AUTHORIZED, "Only ADMIN can lock or unlock accounts");
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Chỉ quản trị viên mới khoá hoặc mở tài khoản.");
         }
 
         Account entity = accountRepository

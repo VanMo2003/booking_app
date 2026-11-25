@@ -124,7 +124,7 @@ public class AiReportAnalyst {
     public AiReportAnswerResponse ask(AiReportQuestionRequest req) {
         boolean chain = req.getHotelChainId() != null;
         if (chain == (req.getHotelId() != null)) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "hotelId or hotelChainId: exactly one is required");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Cần đúng một trong hai: hotelId hoặc hotelChainId.");
         }
         if (!ai.isEnabled()) {
             throw new AppException(ErrorCode.AI_UNAVAILABLE);
