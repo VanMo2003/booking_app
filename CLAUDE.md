@@ -204,7 +204,7 @@ server with a custom `NimbusJwtDecoder` (`SecurityConfig.jwtDecoder`). Roles are
 `Role` enum values (`ADMIN`, `HOTEL_OWNER`, `HOTEL_MANAGER`, `STAFF`, `CUSTOMER`), carried as JWT
 authorities with no prefix (`ROLE_HOTEL_MANAGER`, etc.) and JWT `sub` = username. Only a small
 allowlist in `SecurityConfig` (`PUBLIC_ENDPOINT_GET`, `PUBLIC_ENDPOINT_POST` — login/introspect/
-refresh/account-create/owner-registration/file endpoints, the browse surface, `/app-links/{target}`,
+refresh/account-create/owner-registration endpoints (no upload endpoint is public), the browse surface, `/app-links/{target}`,
 plus `/ws/chat`, which authenticates its own upgrade, and `GET /ai/status` / `POST /ai/search`) is open;
 every other endpoint requires authentication. `/uploads/**` is excluded from the security
 filter chain entirely (served as static files, see `file.upload-dir` in `application.yaml`).
