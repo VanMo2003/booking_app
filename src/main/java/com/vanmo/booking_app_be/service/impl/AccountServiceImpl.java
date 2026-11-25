@@ -26,6 +26,7 @@ import com.vanmo.booking_app_be.service.AccountService;
 import lombok.RequiredArgsConstructor;
 
 @Service
+@lombok.extern.slf4j.Slf4j
 @RequiredArgsConstructor
 public class AccountServiceImpl implements AccountService {
 
@@ -98,6 +99,13 @@ public class AccountServiceImpl implements AccountService {
                 throw new AppException(ErrorCode.UN_AUTHORIZED, "Không khoá được tài khoản quản trị.");
             }
             entity.setLocked(!req.getStatus());
+            // Who locked whom, for the day someone asks why they cannot sign in.
+            log.warn(
+                    "Account {} ({}) {} by {}",
+                    entity.getUsername(),
+                    entity.getId(),
+                    req.getStatus() ? "unlocked" : "locked",
+                    current.getUsername());
         }
         if (req.getPassword() != null) {
             // Without this, whoever held a session - a phone left unlocked, a stolen token - could set a new
