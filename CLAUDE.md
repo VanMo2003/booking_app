@@ -332,7 +332,10 @@ services must be the branch's, new dates or rooms are checked against the other 
 `Booking.bookingServices` has `orphanRemoval` for this. Every path that books rooms - `create`, `update`, `placeRoomsFromChat`, a tour
 order's package rooms - first takes row locks on those rooms (`RoomRepository.lockForBooking`, `SELECT ... FOR UPDATE`
 in id order) inside its transaction and only then checks availability: nothing in the schema forbids overlapping
-stays, so two simultaneous requests for one room used to both pass the check and both be saved. Request DTO fields with an initializer
+stays, so two simultaneous requests for one room used to both pass the check and both be saved. The same race is closed for tour
+seats (`TourRepository.lockById` before summing a departure's open orders) and voucher uses
+(`VoucherRepository.lockByCode`/`lockById` in `reserve`/`release`, where `usedCount + 1` on an unlocked read let two
+orders take the last use). Request DTO fields with an initializer
 (`boolean active = true`) carry `@Builder.Default`: without it Lombok's builder drops the default, which is how every
 staff account came to be created with `status = false`.
 A guest may not set `PAID` (or touch a paid booking) through `PUT /bookings/{id}/payment-status`

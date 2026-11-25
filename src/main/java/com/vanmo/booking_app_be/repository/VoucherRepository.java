@@ -13,6 +13,15 @@ import com.vanmo.booking_app_be.entity.Voucher;
 public interface VoucherRepository extends JpaRepository<Voucher, Long> {
     Optional<Voucher> findByCodeIgnoreCase(String code);
 
+    /** The voucher row locked to the end of the transaction, so two orders cannot both take its last use. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from Voucher v where upper(v.code) = upper(:code)")
+    Optional<Voucher> lockByCode(@Param("code") String code);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from Voucher v where v.id = :id")
+    Optional<Voucher> lockById(@Param("id") Long id);
+
     boolean existsByCodeIgnoreCase(String code);
 
     List<Voucher> findAllByHotelChain_IdOrderByIdDesc(Long hotelChainId);

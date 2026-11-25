@@ -217,6 +217,7 @@ public class TourBookingServiceImpl implements TourBookingService {
 
         // maxGuests is the capacity of one departure, shared by every open order that day.
         if (tour.getMaxGuests() != null) {
+            tourRepository.lockById(tour.getId());
             int taken = tourBookingRepository.sumGuests(tour.getId(), tourDate, OPEN);
             int left = tour.getMaxGuests() - taken;
             if (guests > left) {

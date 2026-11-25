@@ -187,10 +187,12 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
+    @Transactional
     public Voucher reserve(String code, Customer customer, Hotel hotel, BigDecimal tourAmount) {
         String normalized = code.strip().toUpperCase(Locale.ROOT);
+        // Locked: usedCount + 1 on an unlocked read let two orders both take the last use of a limited code.
         Voucher voucher = voucherRepository
-                .findByCodeIgnoreCase(normalized)
+                .lockByCode(normalized)
                 .orElseThrow(() -> new AppException(ErrorCode.TOUR_BOOKING_INVALID, "Không có mã " + normalized + "."));
         long used = tourBookingRepository.countByCustomer_IdAndVoucher_IdAndStatusIn(
                 customer.getId(), voucher.getId(), COUNTED);
@@ -204,10 +206,15 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
+    @Transactional
     public void release(Voucher voucher) {
-        if (voucher != null && voucher.getUsedCount() > 0) {
-            voucher.setUsedCount(voucher.getUsedCount() - 1);
-            voucherRepository.save(voucher);
+        if (voucher == null) {
+            return;
+        }
+        Voucher locked = voucherRepository.lockById(voucher.getId()).orElse(voucher);
+        if (locked.getUsedCount() > 0) {
+            locked.setUsedCount(locked.getUsedCount() - 1);
+            voucherRepository.save(locked);
         }
     }
 

@@ -14,6 +14,15 @@ import com.vanmo.booking_app_be.entity.Tour;
 import com.vanmo.booking_app_be.entity.enums.TravelTheme;
 
 public interface TourRepository extends JpaRepository<Tour, Long> {
+
+    /**
+     * The tour row locked to the end of the transaction: seats are counted from the open orders and then a new one is
+     * inserted, so two orders at once could both see the last seats free.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from Tour t where t.id = :id")
+    java.util.Optional<Tour> lockById(@Param("id") Long id);
+
     List<Tour> findAllByHotel_Id(Long hotelId);
 
     /**
