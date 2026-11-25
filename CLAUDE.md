@@ -280,6 +280,19 @@ instead of it — `GlobalExceptionHandler` maps the resulting `AccessDeniedExcep
 self-register through `POST /owner-registrations`), `ADMIN` can't be created at all (only the seeded
 one exists), `HOTEL_MANAGER` needs an *approved* owner, and `STAFF` must go through `/employees`.
 
+**Bookings: what a guest may and may not set.** `POST /bookings` used to take the total and the status from the
+request and trust the room/service ids, so a guest could book at 1 đ, or create the booking already `CONFIRMED` or
+`COMPLETED` (counted in revenue); `PUT /bookings/{id}`, `/confirm` and `/complete` let a guest act on their own
+booking like the branch. Now: every room and service must exist and belong to the booking's branch, a room in
+`MAINTENANCE` is refused (`roomsOf`/`servicesOf`); a guest's booking is always `PENDING` at the server's own price
+(`quote`: each room's price × nights + each service once); the front desk may agree a price and create `PENDING` or
+`CONFIRMED`, nothing else; a guest's `PUT` may change only the note (`changesMoreThanTheNote` - the app only offers
+that screen to the branch team), and confirm/complete are refused to guests (`requireBranchSide`); cancel stays.
+**VNPay** charges the booking's own total (`PaymentServiceImpl.payableVnd`) - the `amount` parameter is accepted for
+old app builds and ignored - and the callback marks a booking `PAID` only when `vnp_Amount` equals that total
+(`PaymentController.paidInFull`); before, a URL could be created for any amount, paid, and the signed callback
+marked the booking paid (`BookingTamperingTest`).
+
 `BookingServiceImpl` is the one place `AccessGuard` isn't the whole story: bookings are created
 and read by both staff (scoped to their branch) and customers (self-service, any branch), so its
 mutation/read methods check `Role.CUSTOMER` first (must be booking for their own `Customer` record)

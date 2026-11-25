@@ -82,6 +82,9 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse create(BookingCreateRequest req) {
+        if (req.getRooms() == null || req.getRooms().isEmpty()) {
+            throw invalidBooking("Chọn ít nhất một phòng.");
+        }
 
         if (req.getCheckinDate().isAfter(req.getCheckoutDate())
                 || req.getCheckinDate().isEqual(req.getCheckoutDate())) {
@@ -97,8 +100,15 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        Hotel hotel = hotelRepository.findById(req.getHotelId()).orElse(null);
-        Customer customer = customerRepository.findById(req.getCustomerId()).orElse(null);
+        if (req.getHotelId() == null || req.getCustomerId() == null) {
+            throw invalidBooking("Thiếu cơ sở hoặc khách của đơn.");
+        }
+        Hotel hotel = hotelRepository
+                .findById(req.getHotelId())
+                .orElseThrow(() -> invalidBooking("Không có cơ sở mã " + req.getHotelId() + "."));
+        Customer customer = customerRepository
+                .findById(req.getCustomerId())
+                .orElseThrow(() -> invalidBooking("Không có khách mã " + req.getCustomerId() + "."));
 
         Account caller = accessGuard.currentAccount();
         if (caller.getRole() == Role.CUSTOMER) {
@@ -111,11 +121,34 @@ public class BookingServiceImpl implements BookingService {
             accessGuard.requireBranchEditor(req.getHotelId());
         }
 
+        // Every room and service must exist and belong to THIS branch: ids came from the client, and a room of
+        // another branch (or a missing id saved as a null line) is not something the guest can book here.
+        List<Room> rooms = roomsOf(hotel, req.getRooms());
+        List<com.vanmo.booking_app_be.entity.Service> services = servicesOf(hotel, req.getServices());
+        long nights = ChronoUnit.DAYS.between(req.getCheckinDate(), req.getCheckoutDate());
+        BigDecimal quoted = quote(rooms, services, nights);
+
         Booking booking = bookingMapper.toEntity(req);
         booking.setHotel(hotel);
         booking.setCustomer(customer);
-        if (caller.getRole() != Role.CUSTOMER) {
+        if (caller.getRole() == Role.CUSTOMER) {
+            // Both used to come from the request: a guest could book at 1 đ, or create the booking already
+            // CONFIRMED - or COMPLETED, which the revenue reports count.
+            booking.setBookingStatus(BookingStatus.PENDING);
+            booking.setTotalAmount(quoted);
+        } else {
             booking.setHandledBy(caller);
+            if (booking.getBookingStatus() == null) {
+                booking.setBookingStatus(BookingStatus.PENDING);
+            }
+            if (booking.getBookingStatus() != BookingStatus.PENDING
+                    && booking.getBookingStatus() != BookingStatus.CONFIRMED) {
+                throw invalidBooking("Đơn mới chỉ có thể ở trạng thái chờ xác nhận hoặc đã xác nhận.");
+            }
+            // The front desk may agree a price (a regular, a group); left empty, it is the list price.
+            if (booking.getTotalAmount() == null) {
+                booking.setTotalAmount(quoted);
+            }
         }
 
         applyPaymentMethod(booking, booking.getPaymentMethod());
@@ -125,10 +158,10 @@ public class BookingServiceImpl implements BookingService {
         List<BookingRoomResponse> bookingRoomResponses = new ArrayList<>();
         List<BookingServiceResponse> bookingServiceResponses = new ArrayList<>();
 
-        for (Long room : req.getRooms()) {
+        for (Room room : rooms) {
             BookingRoomCreateRequest roomCreateRequest = new BookingRoomCreateRequest();
             roomCreateRequest.setBooking(booking);
-            roomCreateRequest.setRoom(roomRepository.findById(room).orElse(null));
+            roomCreateRequest.setRoom(room);
             BookingRoom bookingRoom = bookingRoomServiceImpl.createBookingRoom(roomCreateRequest);
 
             BookingRoomResponse bookingRoomResponse = bookingRoomMapper.toResponse(bookingRoom);
@@ -137,9 +170,7 @@ public class BookingServiceImpl implements BookingService {
             bookingRoomResponses.add(bookingRoomResponse);
         }
 
-        for (Long service : req.getServices()) {
-            com.vanmo.booking_app_be.entity.Service bookedService =
-                    serviceRepository.findById(service).orElse(null);
+        for (com.vanmo.booking_app_be.entity.Service bookedService : services) {
             long quantity = 1L;
 
             BookingServiceCreateRequest serviceCreateRequest = new BookingServiceCreateRequest();
@@ -172,6 +203,15 @@ public class BookingServiceImpl implements BookingService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found id=" + id));
         requireBookingEditor(entity);
+        if (accessGuard.currentAccount().getRole() == Role.CUSTOMER && changesMoreThanTheNote(req)) {
+            // The app only offers this screen to the branch team. Through the API a guest could set their own
+            // booking's status (CONFIRMED, COMPLETED), its total, its dates without an availability check, or
+            // move it to another branch or customer.
+            throw new AppException(
+                    ErrorCode.UN_AUTHORIZED,
+                    "Khách chỉ sửa được ghi chú của đơn. Đổi ngày, phòng hay muốn huỷ đơn hãy nhắn cơ sở hoặc"
+                            + " dùng nút Huỷ đơn.");
+        }
         PaymentMethod previousMethod = entity.getPaymentMethod();
         bookingMapper.updateEntity(entity, req);
         // A new method on an unpaid booking needs its matching payment state (no VNPay timer on a cash booking).
@@ -266,6 +306,7 @@ public class BookingServiceImpl implements BookingService {
         Booking booking =
                 bookingRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
         requireBookingEditor(booking);
+        requireBranchSide("xác nhận hay hoàn tất đơn");
         if (booking.getBookingStatus().equals(BookingStatus.COMPLETED)) {
             throw new ResourceNotFoundException("Booking already completed");
         } else if (booking.getBookingStatus().equals(BookingStatus.CANCELED)) {
@@ -335,6 +376,7 @@ public class BookingServiceImpl implements BookingService {
         Booking booking =
                 bookingRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
         requireBookingEditor(booking);
+        requireBranchSide("xác nhận hay hoàn tất đơn");
         if (booking.getBookingStatus().equals(BookingStatus.CANCELED)) {
             throw new ResourceNotFoundException("Booking already cancelled");
         } else {
@@ -520,6 +562,75 @@ public class BookingServiceImpl implements BookingService {
     }
 
     /** Vietnamese, because the assistant reads the message back to the guest. */
+    /** Every field of an update other than the note - the part a guest may not set on their own booking. */
+    static boolean changesMoreThanTheNote(BookingUpdateRequest req) {
+        return req.getCheckinDate() != null
+                || req.getCheckoutDate() != null
+                || req.getBookingStatus() != null
+                || req.getPaymentMethod() != null
+                || req.getHotelId() != null
+                || req.getCustomerId() != null
+                || req.getBookingRooms() != null
+                || req.getBookingServices() != null
+                || req.getTotalAmount() != null;
+    }
+
+    /** List price of a stay: each room's price per night, plus each service once. A missing price counts as 0. */
+    static BigDecimal quote(List<Room> rooms, List<com.vanmo.booking_app_be.entity.Service> services, long nights) {
+        BigDecimal roomPart = rooms.stream()
+                .map(r -> r.getPrice() == null ? BigDecimal.ZERO : r.getPrice())
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .multiply(BigDecimal.valueOf(nights));
+        BigDecimal servicePart = services.stream()
+                .map(s -> s.getUnitPrice() == null ? BigDecimal.ZERO : s.getUnitPrice())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return roomPart.add(servicePart);
+    }
+
+    private List<Room> roomsOf(Hotel hotel, java.util.Collection<Long> roomIds) {
+        if (roomIds == null || roomIds.isEmpty()) {
+            throw invalidBooking("Chọn ít nhất một phòng.");
+        }
+        List<Room> rooms = new ArrayList<>();
+        for (Long roomId : roomIds) {
+            Room room = roomRepository
+                    .findById(roomId)
+                    .filter(r -> r.getHotel() != null && r.getHotel().getId().equals(hotel.getId()))
+                    .orElseThrow(() -> invalidBooking("Cơ sở không có phòng mã " + roomId + "."));
+            if (room.getStatus() == RoomStatus.MAINTENANCE) {
+                throw invalidBooking("Phòng " + room.getRoomNumber() + " đang bảo trì.");
+            }
+            rooms.add(room);
+        }
+        return rooms;
+    }
+
+    private List<com.vanmo.booking_app_be.entity.Service> servicesOf(
+            Hotel hotel, java.util.Collection<Long> serviceIds) {
+        List<com.vanmo.booking_app_be.entity.Service> services = new ArrayList<>();
+        if (serviceIds == null) {
+            return services;
+        }
+        for (Long serviceId : serviceIds) {
+            services.add(serviceRepository
+                    .findById(serviceId)
+                    .filter(s -> s.getHotel() != null && s.getHotel().getId().equals(hotel.getId()))
+                    .orElseThrow(() -> invalidBooking("Cơ sở không có dịch vụ mã " + serviceId + ".")));
+        }
+        return services;
+    }
+
+    /**
+     * Confirming and completing are the branch's decisions. requireBookingEditor lets a guest through for their own
+     * booking (they may cancel it), so on its own it let a guest confirm their booking, or mark it COMPLETED and
+     * count it in revenue.
+     */
+    private void requireBranchSide(String what) {
+        if (accessGuard.currentAccount().getRole() == Role.CUSTOMER) {
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Chỉ cơ sở mới " + what + ".");
+        }
+    }
+
     private static AppException invalidBooking(String message) {
         return new AppException(ErrorCode.BAD_REQUEST, message);
     }

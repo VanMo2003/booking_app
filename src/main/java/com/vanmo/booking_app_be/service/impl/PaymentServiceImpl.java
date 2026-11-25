@@ -29,6 +29,14 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PaymentServiceImpl implements PaymentService {
+    /** Whole đồng, as VNPay takes it (times 100 on the wire). A missing total cannot be paid online. */
+    public static long payableVnd(java.math.BigDecimal total) {
+        if (total == null || total.signum() <= 0) {
+            throw new IllegalStateException("Đơn chưa có tổng tiền hợp lệ nên chưa thanh toán online được.");
+        }
+        return total.setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
+    }
+
     VNPayConfig vnPayConfig;
     BookingRepository bookingRepository;
 
@@ -81,7 +89,9 @@ public class PaymentServiceImpl implements PaymentService {
         String txnRef = bookingId + "_" + VNPayUtil.getRandomNumber(8);
         vnpParamsMap.put("vnp_TxnRef", txnRef);
 
-        vnpParamsMap.put("vnp_Amount", String.valueOf(amount * 100L));
+        // The booking's own total, never the caller's "amount": a client asking for amount=1000 used to get a
+        // VNPay page for 1 000 đ, pay it, and have the booking marked PAID by the callback.
+        vnpParamsMap.put("vnp_Amount", String.valueOf(payableVnd(booking.getTotalAmount()) * 100L));
         vnpParamsMap.put("vnp_OrderInfo", "Thanh toan booking " + bookingId);
 
         if (bankCode != null && !bankCode.isEmpty()) vnpParamsMap.put("vnp_BankCode", bankCode);
