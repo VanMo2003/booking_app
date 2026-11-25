@@ -6,6 +6,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -49,6 +50,19 @@ public class CustomJwtDecoder implements JwtDecoder {
                     .build();
         }
 
-        return nimbusJwtDecoder.decode(token);
+        Jwt jwt = nimbusJwtDecoder.decode(token);
+        requireAccessToken(jwt);
+        return jwt;
+    }
+
+    /**
+     * The refresh token carries the same subject and scope and lives 7 days instead of 10 hours - and it was accepted
+     * as a bearer token like any other, so a refresh token that leaked worked on every endpoint for a week. Only
+     * POST /auth/refreshToken takes it, in the body.
+     */
+    static void requireAccessToken(Jwt jwt) {
+        if (!"ACCESS".equals(jwt.getClaimAsString("token_type"))) {
+            throw new BadJwtException("Not an access token");
+        }
     }
 }

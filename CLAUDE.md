@@ -219,6 +219,10 @@ found running on that compose default, i.e. anyone who had read the repository c
 account with no password. `docker-compose.yml` no longer has a default (`${JWT_SIGNER_KEY:?...}`), so compose
 stops with a message instead of silently using a public key (`SigningKeyCheckTest`).
 
+**Only access tokens open the API.** `CustomJwtDecoder.requireAccessToken` refuses a JWT whose `token_type` is not
+`ACCESS` (`AccessTokenOnlyTest`; folder 08 sends a refresh token as bearer and expects 401). The refresh token has the
+same subject and scope but lives 7 days, and it used to work as a bearer token on every endpoint.
+
 **Logout and revoked tokens.** An access token and its refresh token share a `jti`, and logout is called with the
 *access* token - so `logout` now revokes the `jti` until the refresh token's expiry (`revokeUntil`: issue time +
 `jwt.refreshable-duration`), not the access token's 10 h; before, a logged-out refresh token was only kept dead by
