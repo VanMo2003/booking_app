@@ -44,9 +44,9 @@ public class RoomServiceImpl implements RoomService {
     public RoomResponse create(RoomCreateRequest req) {
         Hotel hotel = accessGuard.requireBranchEditor(req.getHotelId());
 
-        boolean checkRoomNumber = roomRepository.existsByHotelAndRoomNumber(hotel, req.getRoomNumber());
-        if (checkRoomNumber) {
-            throw new ResourceNotFoundException("Room number already exists");
+        if (roomRepository.existsByHotelAndRoomNumber(hotel, req.getRoomNumber())) {
+            // Was a 404 "not found" for a number that very much exists.
+            throw new IllegalArgumentException("Cơ sở đã có phòng số " + req.getRoomNumber() + ".");
         }
 
         RoomType roomType = roomTypeRepository
@@ -70,6 +70,13 @@ public class RoomServiceImpl implements RoomService {
                 .findById(req.getRoomTypeId())
                 .orElseThrow(() -> new ResourceNotFoundException("RoomType not found id=" + req.getRoomTypeId()));
 
+        // Renaming onto another room's number was not checked: the chat assistant books rooms by number and takes
+        // the first match, so two rooms "101" meant one of them could be booked in the other's place.
+        if (req.getRoomNumber() != null
+                && !req.getRoomNumber().equalsIgnoreCase(room.getRoomNumber())
+                && roomRepository.existsByHotelAndRoomNumber(room.getHotel(), req.getRoomNumber())) {
+            throw new IllegalArgumentException("Cơ sở đã có phòng số " + req.getRoomNumber() + ".");
+        }
         roomMapper.updateEntity(room, req);
         room.setRoomType(roomType);
 
