@@ -958,3 +958,8 @@ runner's address (20 per 15 min), so a few back-to-back runs would lock Postman 
 - it is covered by `LoginThrottleTest`. The `/ws/chat` socket can't run in the Collection Runner — test it with a
 Postman WebSocket request or a script (`BookingAppBeApplicationTests` opens a real one). Keep it in sync when
 adding endpoints.
+
+`scripts/run-postman.ps1` runs the whole collection with newman (pinned `newman@6.2.1` through `npx`) against
+`-BaseUrl` (default `http://localhost:8080/booking-app/api/v1`), optionally one `-Folder`, and writes
+`target/postman-junit.xml`. It needs a backend seeded with `ADMIN_INITIAL_PASSWORD=admin123`; the AI tests also need a
+model key. It is not in CI for that reason: without a key the AI tests would keep the job red.
