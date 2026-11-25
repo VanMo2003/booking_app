@@ -47,7 +47,7 @@ public class AmenityServiceImpl implements AmenityService {
         }
         Hotel hotel = accessGuard.requireBranchEditor(req.getHotelId());
         Amenity amenity = amenityRepository.findByHotelIdAndName(req.getHotelId(), req.getName());
-        if (amenity != null) throw new ResourceNotFoundException("Amenity with this name already exists");
+        if (amenity != null) throw new IllegalArgumentException("Cơ sở đã có tiện nghi tên này.");
         amenity = amenityMapper.toEntity(req);
         amenity.setHotel(hotel);
         if (!req.isCommon() && req.getRoomId() != null) {
