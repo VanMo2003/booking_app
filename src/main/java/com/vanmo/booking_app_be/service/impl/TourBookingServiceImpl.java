@@ -73,6 +73,7 @@ public class TourBookingServiceImpl implements TourBookingService {
 
     private static final int MAX_DAYS_AHEAD = 365;
     private static final int MAX_GUESTS_PER_ORDER = 50;
+    static final int MAX_OPEN_ORDERS = 5;
     private static final int ASSISTANT_HISTORY = 5;
     private static final Set<BookingStatus> WAITING = EnumSet.of(BookingStatus.PENDING, BookingStatus.PAYING);
     private static final Comparator<Room> ROOM_ORDER =
@@ -204,6 +205,9 @@ public class TourBookingServiceImpl implements TourBookingService {
                     + " (" + existing.getGuests() + " khách" + roomList(roomsOf(existing)) + "). Muốn đổi số khách"
                     + " hay phòng thì huỷ đơn cũ trong mục Đơn tour rồi đặt lại.");
         }
+
+        // Seats are held by open orders, so with no cap one guest could fill every departure of a tour.
+        checkOpenOrders(tourBookingRepository.countByCustomer_IdAndStatus(customer.getId(), TourBookingStatus.PENDING));
 
         // maxGuests is the capacity of one departure, shared by every open order that day.
         if (tour.getMaxGuests() != null) {
@@ -562,5 +566,12 @@ public class TourBookingServiceImpl implements TourBookingService {
         }
         String value = text.strip();
         return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    static void checkOpenOrders(long pending) {
+        if (pending >= MAX_OPEN_ORDERS) {
+            throw invalid("Khách đang có " + MAX_OPEN_ORDERS + " đơn tour chờ xác nhận - đợi cơ sở xác nhận"
+                    + " hoặc huỷ bớt rồi hãy đặt thêm.");
+        }
     }
 }

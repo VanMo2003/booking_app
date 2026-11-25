@@ -137,4 +137,7 @@ public interface TourBookingRepository extends JpaRepository<TourBooking, Long> 
             + "group by b.status, b.canceledBy")
     List<TourStatusCountRow> countPlacedByAi(
             @Param("hotelIds") Collection<Long> hotelIds, @Param("start") Date start, @Param("end") Date end);
+
+    /** Orders a guest has waiting for the branch - the cap on open tour orders counts these. */
+    long countByCustomer_IdAndStatus(Long customerId, TourBookingStatus status);
 }

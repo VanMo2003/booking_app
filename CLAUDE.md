@@ -179,7 +179,9 @@ tour order (1020) - cancel the tour order instead. `TourBookingServiceImpl.place
 an order is created - `POST /tour-bookings` (customer for themselves) and the assistant's
 `placeFromChat` both go through it: tour available, date today..+365 days (Vietnam time), 1-50 guests,
 `Tour.maxGuests` is seats **per departure** summed over open (PENDING/CONFIRMED) orders that day, and the
-same guest/tour/day returns the open order instead of a duplicate (different head count → error). Errors
+same guest/tour/day returns the open order instead of a duplicate (different head count → error); otherwise a
+guest with `MAX_OPEN_ORDERS` (5) `PENDING` orders is refused (`checkOpenOrders`, `TourOpenOrdersTest`) - open
+orders hold seats, so one account could fill every departure. Errors
 are `TOUR_BOOKING_INVALID` (1020) with a Vietnamese message, because the same text is fed back to the
 model. Confirm/complete/cancel: branch team via `requireBranchEditor` (admin read-only); the guest may
 cancel their own open order; a hotel-side cancel needs a reason. Notifications go through
