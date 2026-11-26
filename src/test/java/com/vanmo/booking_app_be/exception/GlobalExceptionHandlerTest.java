@@ -100,4 +100,17 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
+
+    @Test
+    void textTooLongForItsColumnIsA400NamingTheField() {
+        ResponseEntity<ApiResponse<Object>> response =
+                handler.handleDataIntegrity(new org.springframework.dao.DataIntegrityViolationException(
+                        "could not execute statement",
+                        new RuntimeException("Data truncation: Data too long for column 'full_name' at row 1")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getMessage()).isEqualTo("fullName: nội dung quá dài");
+        assertThat(GlobalExceptionHandler.tooLongColumn("Duplicate entry 'x' for key 'y'"))
+                .isNull();
+    }
 }

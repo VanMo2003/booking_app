@@ -36,7 +36,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Object>> handleDataIntegrity(
             org.springframework.dao.DataIntegrityViolationException ex) {
-        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        String cause = ex.getMostSpecificCause().getMessage();
+        log.warn("Data integrity violation: {}", cause);
+        // Text longer than its column is the caller's input, not a conflict: "Dữ liệu trùng" sent people looking
+        // for a duplicate that did not exist. The column name is the field name the app knows.
+        String column = tooLongColumn(cause);
+        if (column != null) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.fail(column + ": nội dung quá dài", ErrorCode.BAD_REQUEST.getCode()));
+        }
         return ResponseEntity.status(ErrorCode.DATA_CONFLICT.getHttpStatusCode())
                 .body(ApiResponse.fail(ErrorCode.DATA_CONFLICT.getMessage(), ErrorCode.DATA_CONFLICT.getCode()));
     }
@@ -60,6 +68,31 @@ public class GlobalExceptionHandler {
                 .map(v -> v.getPropertyPath() + ": " + v.getMessage())
                 .orElse("Dữ liệu không hợp lệ");
         return ResponseEntity.badRequest().body(ApiResponse.fail(msg, ErrorCode.BAD_REQUEST.getCode()));
+    }
+
+    private static final java.util.regex.Pattern TOO_LONG =
+            java.util.regex.Pattern.compile("Data too long for column '([A-Za-z0-9_]+)'");
+
+    /** MySQL's "Data too long for column 'x'" -> x in camelCase; null for any other violation. */
+    static String tooLongColumn(String message) {
+        if (message == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = TOO_LONG.matcher(message);
+        if (!m.find()) {
+            return null;
+        }
+        StringBuilder out = new StringBuilder();
+        boolean upper = false;
+        for (char c : m.group(1).toCharArray()) {
+            if (c == '_') {
+                upper = true;
+            } else {
+                out.append(upper ? Character.toUpperCase(c) : c);
+                upper = false;
+            }
+        }
+        return out.toString();
     }
 
     static jakarta.validation.ConstraintViolationException constraintViolation(Throwable ex) {
