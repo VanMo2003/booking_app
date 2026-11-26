@@ -58,6 +58,10 @@ Mọi kiểm tra quyền sở hữu nằm ở `AccessGuard`, gọi từ tầng s
 
 - Ảnh tải lên: tên file do server sinh ngẫu nhiên, định dạng xác định từ nội dung (JPEG/PNG/WEBP/GIF), không ghi
   ra ngoài thư mục ảnh - chống ghi đè file hệ thống và tải lên trang HTML.
+- Trường ảnh chỉ nhận ảnh đã tải lên (`/uploads/...`) hoặc địa chỉ http(s) - không nhận `javascript:`, `file:`
+  hay `data:` dài hàng megabyte.
+- Ngày của đánh giá do server ghi, khách không tự đặt được để đẩy đánh giá vào kỳ báo cáo khác.
+- Token thiếu hoặc hỏng chỉ là "không hợp lệ" (401), không làm máy chủ lỗi.
 - Lỗi không mong muốn trả về một mã tra cứu, nguyên nhân chỉ ghi vào log - không lộ câu SQL hay đường dẫn máy chủ.
 - Vi phạm ràng buộc dữ liệu trả 409 thay vì 500.
 - Nhận hồ sơ khách vãng lai cần **số điện thoại và họ tên** đã khai tại quầy; sai tên trả lời như số không tồn
@@ -65,6 +69,6 @@ Mọi kiểm tra quyền sở hữu nằm ở `AccessGuard`, gọi từ tầng s
 
 ## 6. Kiểm thử
 
-- 358 test đơn vị (`./mvnw test '-Dtest=!BookingAppBeApplicationTests'`) và một test khởi động cả ứng dụng với
+- 372 test đơn vị (`./mvnw test '-Dtest=!BookingAppBeApplicationTests'`) và một test khởi động cả ứng dụng với
   MySQL thật, đều chạy trong GitLab CI.
 - Bộ Postman (`scripts/run-postman.ps1`) chạy toàn bộ API từ đầu tới cuối, gồm các trường hợp bị từ chối.
