@@ -62,6 +62,11 @@ public class GlobalExceptionHandler {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.fail(column + ": nội dung quá dài", ErrorCode.BAD_REQUEST.getCode()));
         }
+        String missing = camel(CANNOT_BE_NULL, cause);
+        if (missing != null) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.fail(missing + ": không được để trống", ErrorCode.BAD_REQUEST.getCode()));
+        }
         // Same for a number bigger than its column (a price of 10^15 in a 12-digit column).
         String outOfRange = camel(OUT_OF_RANGE, cause);
         if (outOfRange != null) {
@@ -97,6 +102,9 @@ public class GlobalExceptionHandler {
             java.util.regex.Pattern.compile("Data too long for column '([A-Za-z0-9_]+)'");
 
     /** MySQL's "Data too long for column 'x'" -> x in camelCase; null for any other violation. */
+    private static final java.util.regex.Pattern CANNOT_BE_NULL =
+            java.util.regex.Pattern.compile("Column '([A-Za-z0-9_]+)' cannot be null");
+
     private static final java.util.regex.Pattern OUT_OF_RANGE =
             java.util.regex.Pattern.compile("Out of range value for column '([A-Za-z0-9_]+)'");
 

@@ -138,4 +138,24 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody().getMessage()).isEqualTo("unitPrice: giá trị quá lớn");
     }
+
+    @Test
+    void aMissingRequiredColumnIsA400() {
+        ResponseEntity<ApiResponse<Object>> response =
+                handler.handleDataIntegrity(new org.springframework.dao.DataIntegrityViolationException(
+                        "could not execute statement", new RuntimeException("Column 'room_type_id' cannot be null")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getMessage()).isEqualTo("roomTypeId: không được để trống");
+    }
+
+    @Test
+    void aForeignKeyRefusalStaysAConflict() {
+        ResponseEntity<ApiResponse<Object>> response =
+                handler.handleDataIntegrity(new org.springframework.dao.DataIntegrityViolationException(
+                        "could not execute statement",
+                        new RuntimeException("Cannot delete or update a parent row: a foreign key constraint fails")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
 }
