@@ -24,6 +24,7 @@ public class HotelUpdateRequest {
     @jakarta.validation.constraints.NotBlank
     String category;
 
+    @jakarta.validation.constraints.Pattern(regexp = ImagePath.PATTERN, message = ImagePath.MESSAGE)
     String pathImage;
     // Boolean, not boolean: a request that left it out used to send false and silently switch it off.
     Boolean active;

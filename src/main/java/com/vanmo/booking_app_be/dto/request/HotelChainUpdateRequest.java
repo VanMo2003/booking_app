@@ -16,5 +16,7 @@ public class HotelChainUpdateRequest {
     String name;
 
     String description;
+
+    @jakarta.validation.constraints.Pattern(regexp = ImagePath.PATTERN, message = ImagePath.MESSAGE)
     String pathImage;
 }

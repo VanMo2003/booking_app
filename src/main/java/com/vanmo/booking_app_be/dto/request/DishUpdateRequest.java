@@ -29,6 +29,7 @@ public class DishUpdateRequest {
     DishCategory category;
 
     @Size(max = 1000)
+    @jakarta.validation.constraints.Pattern(regexp = ImagePath.PATTERN, message = ImagePath.MESSAGE)
     String pathImage;
 
     Boolean available;

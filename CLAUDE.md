@@ -804,7 +804,9 @@ extension comes from the file's own first bytes (JPEG, PNG, WEBP, GIF - anything
 and the resolved path is checked to stay inside `hotels/`. The old `<millis>_<client name>` let a name with
 `../` write anywhere the process could (`/app/uploads/hotels/<millis>_../../../../app/evil.jsp` resolves to
 `/app/app/evil.jsp`), and an uploaded .html/.svg was served from the API's own origin - both reachable by any
-owner or manager account (`FileStorageServiceImplTest`).
+owner or manager account (`FileStorageServiceImplTest`). Every `pathImage` in a request DTO matches `dto/request/ImagePath.PATTERN`: blank (clears the photo), a stored
+`/uploads/...` file or an http(s) URL up to 2000 characters (`ImagePathTest`) - any string was accepted, a
+`javascript:`/`file:` URL or a `data:` URI megabytes long that every list response then carried.
 
 ### Database
 

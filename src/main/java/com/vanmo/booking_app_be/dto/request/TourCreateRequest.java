@@ -50,6 +50,7 @@ public class TourCreateRequest {
     Integer maxGuests;
 
     @Size(max = 1000)
+    @jakarta.validation.constraints.Pattern(regexp = ImagePath.PATTERN, message = ImagePath.MESSAGE)
     String pathImage;
 
     /** Nights of the stay included with the tour; 1 when left out. */

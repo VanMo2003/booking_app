@@ -21,7 +21,10 @@ import lombok.experimental.FieldDefaults;
 public class EmployeeCreateRequest {
     String username;
     String password;
+
+    @jakarta.validation.constraints.Pattern(regexp = ImagePath.PATTERN, message = ImagePath.MESSAGE)
     String pathImage;
+
     Long hotelId;
     String fullName;
 
