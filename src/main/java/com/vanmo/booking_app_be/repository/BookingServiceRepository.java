@@ -51,4 +51,6 @@ public interface BookingServiceRepository extends JpaRepository<BookingService, 
             @Param("status") BookingStatus status,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
+
+    boolean existsByService_Id(Long serviceId);
 }

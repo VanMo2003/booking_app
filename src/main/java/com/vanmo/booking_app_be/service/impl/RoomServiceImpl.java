@@ -139,8 +139,12 @@ public class RoomServiceImpl implements RoomService {
         Room room =
                 roomRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Room not found id=" + id));
         accessGuard.requireBranchManagerEditor(room.getHotel().getId());
-        //        List<RoomAmenity> roomAmenities = roomAmenityRepository.findAllByRoom(room);
-        //        roomAmenityRepository.deleteAll(roomAmenities);
+        // A room that was ever booked is part of the revenue history; deleting it hit the foreign key and answered
+        // 409 "duplicate data". Maintenance takes it off sale and keeps the history.
+        if (bookingRoomRepository.existsByRoom_Id(id)) {
+            throw new IllegalArgumentException(
+                    "Phòng đã có đơn đặt nên không xoá được - hãy chuyển phòng sang bảo trì để ngừng bán.");
+        }
         roomRepository.delete(room);
     }
 

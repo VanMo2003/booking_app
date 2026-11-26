@@ -26,6 +26,7 @@ public class ServiceServiceImpl implements ServiceService {
     private final ServiceMapper serviceMapper;
     private final HotelRepository hotelRepository;
     private final AccessGuard accessGuard;
+    private final com.vanmo.booking_app_be.repository.BookingServiceRepository bookingServiceRepository;
 
     @Override
     public ServiceResponse create(ServiceCreateRequest req) {
@@ -67,6 +68,10 @@ public class ServiceServiceImpl implements ServiceService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Service not found id=" + id));
         accessGuard.requireBranchManagerEditor(entity.getHotel().getId());
+        // Same as rooms: a service on any booking is revenue history, and the foreign key answered "duplicate data".
+        if (bookingServiceRepository.existsByService_Id(id)) {
+            throw new IllegalArgumentException("Dịch vụ đã có trong đơn đặt nên không xoá được.");
+        }
         serviceRepository.delete(entity);
     }
 }

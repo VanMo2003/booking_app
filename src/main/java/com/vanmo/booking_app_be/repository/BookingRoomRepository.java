@@ -97,4 +97,6 @@ public interface BookingRoomRepository extends JpaRepository<BookingRoom, Long> 
             @Param("status") BookingStatus status,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
+
+    boolean existsByRoom_Id(Long roomId);
 }
