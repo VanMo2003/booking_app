@@ -250,6 +250,13 @@ public class GlobalExceptionHandler {
                         ErrorCode.BAD_REQUEST.getCode()));
     }
 
+    /** A client that will not take JSON (Accept: text/html only) - nothing wrong with the server. */
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotAcceptableException.class)
+    public ResponseEntity<Void> handleNotAcceptable(org.springframework.web.HttpMediaTypeNotAcceptableException ex) {
+        // No body: the client has just said it cannot read the JSON one.
+        return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
+    }
+
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiResponse<Object>> handleMediaType(HttpMediaTypeNotSupportedException ex) {
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)

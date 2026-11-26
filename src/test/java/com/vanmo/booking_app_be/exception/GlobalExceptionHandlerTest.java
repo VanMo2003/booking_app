@@ -182,4 +182,11 @@ class GlobalExceptionHandlerTest {
                         .getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
     }
+
+    @Test
+    void aClientThatWillNotTakeJsonGets406() {
+        assertThat(handler.handleNotAcceptable(new org.springframework.web.HttpMediaTypeNotAcceptableException("x"))
+                        .getStatusCode())
+                .isEqualTo(HttpStatus.NOT_ACCEPTABLE);
+    }
 }
