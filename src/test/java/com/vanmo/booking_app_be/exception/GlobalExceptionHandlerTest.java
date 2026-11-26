@@ -169,4 +169,17 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody().getMessage()).startsWith("Thiếu mã");
     }
+
+    @Test
+    void anUploadWithoutItsPartsIsA400() {
+        assertThat(handler.handleMissingPart(
+                                new org.springframework.web.multipart.support.MissingServletRequestPartException(
+                                        "data"))
+                        .getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(handler.handleNotMultipart(new org.springframework.web.multipart.MultipartException(
+                                "Current request is not a multipart request"))
+                        .getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
 }

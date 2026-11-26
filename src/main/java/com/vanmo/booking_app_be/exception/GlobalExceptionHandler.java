@@ -163,6 +163,26 @@ public class GlobalExceptionHandler {
         return handleOther(ex);
     }
 
+    /** An upload without its "data" or "files" part - the caller's mistake, which fell to the catch-all 500. */
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ResponseEntity<ApiResponse<Object>> handleMissingPart(
+            org.springframework.web.multipart.support.MissingServletRequestPartException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.fail(
+                        ex.getRequestPartName() + ": thiếu phần bắt buộc của yêu cầu",
+                        ErrorCode.BAD_REQUEST.getCode()));
+    }
+
+    /** A plain JSON body sent to an upload endpoint ("Current request is not a multipart request"). */
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    public ResponseEntity<ApiResponse<Object>> handleNotMultipart(
+            org.springframework.web.multipart.MultipartException ex) {
+        // Too-large uploads have their own, more specific handler (413), which Spring picks first.
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.fail(
+                        "Yêu cầu này cần gửi kèm tệp (multipart/form-data)", ErrorCode.BAD_REQUEST.getCode()));
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(ErrorCode.UN_AUTHORIZED.getHttpStatusCode())
