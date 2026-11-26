@@ -37,10 +37,18 @@ public final class PasswordPolicy {
 
     private PasswordPolicy() {}
 
+    /** bcrypt hashes at most this many bytes of a password. */
+    public static final int MAX_BYTES = 72;
+
     /** Null when the password may be used; otherwise the reason, written for the user. */
     public static String problem(String username, String password) {
         if (password == null || password.length() < MIN_LENGTH) {
             return "Mật khẩu cần ít nhất " + MIN_LENGTH + " ký tự.";
+        }
+        // bcrypt reads only the first 72 bytes, and Spring Security refuses anything longer with an English error
+        // (a 400 the app could not explain). Vietnamese letters take 2-3 bytes each, hence bytes, not characters.
+        if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_BYTES) {
+            return "Mật khẩu quá dài (tối đa " + MAX_BYTES + " byte - khoảng 72 chữ không dấu).";
         }
         String lower = password.toLowerCase(Locale.ROOT);
         if (username != null && lower.equals(username.strip().toLowerCase(Locale.ROOT))) {

@@ -49,4 +49,15 @@ class PasswordPolicyTest {
                     assertThat(e.getMessage()).contains("ít nhất 8");
                 });
     }
+
+    @org.junit.jupiter.api.Test
+    void aPasswordBcryptCannotHashWhollyIsRefused() {
+        org.assertj.core.api.Assertions.assertThat(PasswordPolicy.problem("guest_one", "a".repeat(72)))
+                .isNull();
+        org.assertj.core.api.Assertions.assertThat(PasswordPolicy.problem("guest_one", "a".repeat(73)))
+                .contains("quá dài");
+        // 25 letters of 3 bytes each: 75 bytes although only 25 characters.
+        org.assertj.core.api.Assertions.assertThat(PasswordPolicy.problem("guest_one", "ữ".repeat(25)))
+                .contains("quá dài");
+    }
 }
