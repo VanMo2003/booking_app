@@ -127,4 +127,15 @@ class GlobalExceptionHandlerTest {
                         .getMessage())
                 .isEqualTo("Không có mã ABC.");
     }
+
+    @Test
+    void aNumberTooBigForItsColumnIsA400() {
+        ResponseEntity<ApiResponse<Object>> response =
+                handler.handleDataIntegrity(new org.springframework.dao.DataIntegrityViolationException(
+                        "could not execute statement",
+                        new RuntimeException("Data truncation: Out of range value for column 'unit_price' at row 1")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getMessage()).isEqualTo("unitPrice: giá trị quá lớn");
+    }
 }

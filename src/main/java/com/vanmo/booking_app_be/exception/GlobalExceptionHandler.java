@@ -62,6 +62,12 @@ public class GlobalExceptionHandler {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.fail(column + ": nội dung quá dài", ErrorCode.BAD_REQUEST.getCode()));
         }
+        // Same for a number bigger than its column (a price of 10^15 in a 12-digit column).
+        String outOfRange = camel(OUT_OF_RANGE, cause);
+        if (outOfRange != null) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.fail(outOfRange + ": giá trị quá lớn", ErrorCode.BAD_REQUEST.getCode()));
+        }
         return ResponseEntity.status(ErrorCode.DATA_CONFLICT.getHttpStatusCode())
                 .body(ApiResponse.fail(ErrorCode.DATA_CONFLICT.getMessage(), ErrorCode.DATA_CONFLICT.getCode()));
     }
@@ -91,11 +97,19 @@ public class GlobalExceptionHandler {
             java.util.regex.Pattern.compile("Data too long for column '([A-Za-z0-9_]+)'");
 
     /** MySQL's "Data too long for column 'x'" -> x in camelCase; null for any other violation. */
+    private static final java.util.regex.Pattern OUT_OF_RANGE =
+            java.util.regex.Pattern.compile("Out of range value for column '([A-Za-z0-9_]+)'");
+
     static String tooLongColumn(String message) {
+        return camel(TOO_LONG, message);
+    }
+
+    /** The column a MySQL message names, in camelCase; null when the message is something else. */
+    static String camel(java.util.regex.Pattern pattern, String message) {
         if (message == null) {
             return null;
         }
-        java.util.regex.Matcher m = TOO_LONG.matcher(message);
+        java.util.regex.Matcher m = pattern.matcher(message);
         if (!m.find()) {
             return null;
         }
