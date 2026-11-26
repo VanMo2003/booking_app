@@ -158,4 +158,15 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
+
+    @Test
+    void aRequestWithoutARequiredIdIsA400() {
+        ResponseEntity<ApiResponse<Object>> response =
+                handler.handleMissingId(new org.springframework.dao.InvalidDataAccessApiUsageException(
+                        "The given id must not be null",
+                        new IllegalArgumentException("The given id must not be null")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getMessage()).startsWith("Thiếu mã");
+    }
 }

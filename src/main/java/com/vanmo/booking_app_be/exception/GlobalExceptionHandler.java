@@ -146,6 +146,23 @@ public class GlobalExceptionHandler {
         return null;
     }
 
+    /**
+     * A request that left out a required id ("hotelId", "roomTypeId"...) reached findById(null), which Spring Data
+     * answers with "The given id must not be null" - wrapped as a data-access error, so it fell to the catch-all 500.
+     */
+    @ExceptionHandler(org.springframework.dao.InvalidDataAccessApiUsageException.class)
+    public ResponseEntity<ApiResponse<Object>> handleMissingId(
+            org.springframework.dao.InvalidDataAccessApiUsageException ex) {
+        String cause = ex.getMostSpecificCause().getMessage();
+        if (cause != null && cause.contains("must not be null")) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.fail(
+                            "Thiếu mã của một mục bắt buộc (cơ sở, phòng, khách...).",
+                            ErrorCode.BAD_REQUEST.getCode()));
+        }
+        return handleOther(ex);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(ErrorCode.UN_AUTHORIZED.getHttpStatusCode())
