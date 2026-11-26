@@ -32,4 +32,6 @@ public interface PayrollRepository extends JpaRepository<Payroll, Long> {
             @Param("from") java.time.LocalDate from,
             @Param("to") java.time.LocalDate to,
             @Param("exceptId") Long exceptId);
+
+    boolean existsByEmployee_Id(Long employeeId);
 }

@@ -128,6 +128,8 @@ class AccountLockTest {
     void removingAStaffMemberLocksTheirLogin() {
         EmployeeRepository employees = mock(EmployeeRepository.class);
         AccountRepository accounts = mock(AccountRepository.class);
+        com.vanmo.booking_app_be.repository.PayrollRepository payrolls =
+                mock(com.vanmo.booking_app_be.repository.PayrollRepository.class);
         EmployeeServiceImpl service = new EmployeeServiceImpl(
                 employees,
                 mock(com.vanmo.booking_app_be.mapper.EmployeeMapper.class),
@@ -136,7 +138,8 @@ class AccountLockTest {
                 mock(com.vanmo.booking_app_be.repository.PositionRepository.class),
                 mock(com.vanmo.booking_app_be.service.AccountService.class),
                 mock(AccountServiceImpl.class),
-                mock(AccessGuard.class));
+                mock(AccessGuard.class),
+                payrolls);
         Account login =
                 Account.builder().id("s").username("staff1").role(Role.STAFF).build();
         com.vanmo.booking_app_be.entity.Employee staff = com.vanmo.booking_app_be.entity.Employee.builder()
@@ -239,5 +242,33 @@ class AccountLockTest {
 
         assertThatThrownBy(() -> service.delete("ad")).isInstanceOf(AppException.class);
         org.mockito.Mockito.verify(accounts, org.mockito.Mockito.never()).delete(any());
+    }
+
+    @Test
+    void someoneWithPayslipsIsNotDeleted() {
+        EmployeeRepository employees = mock(EmployeeRepository.class);
+        com.vanmo.booking_app_be.repository.PayrollRepository payrolls =
+                mock(com.vanmo.booking_app_be.repository.PayrollRepository.class);
+        EmployeeServiceImpl service = new EmployeeServiceImpl(
+                employees,
+                mock(com.vanmo.booking_app_be.mapper.EmployeeMapper.class),
+                mock(AccountRepository.class),
+                mock(HotelRepository.class),
+                mock(com.vanmo.booking_app_be.repository.PositionRepository.class),
+                mock(com.vanmo.booking_app_be.service.AccountService.class),
+                mock(AccountServiceImpl.class),
+                mock(AccessGuard.class),
+                payrolls);
+        when(employees.findById(4L))
+                .thenReturn(Optional.of(com.vanmo.booking_app_be.entity.Employee.builder()
+                        .id(4L)
+                        .hotel(com.vanmo.booking_app_be.entity.Hotel.builder()
+                                .id(1L)
+                                .build())
+                        .build()));
+        when(payrolls.existsByEmployee_Id(4L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(4L)).isInstanceOf(IllegalArgumentException.class);
+        org.mockito.Mockito.verify(employees, org.mockito.Mockito.never()).delete(any());
     }
 }

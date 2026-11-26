@@ -40,6 +40,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final AccountService accountService;
     private final AccountServiceImpl accountServiceImpl;
     private final AccessGuard accessGuard;
+    private final com.vanmo.booking_app_be.repository.PayrollRepository payrollRepository;
 
     @Transactional
     @Override
@@ -130,6 +131,12 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + id));
         accessGuard.requireBranchManagerEditor(entity.getHotel().getId());
+        // Payslips cascade with the employee, and the profit reports read them: deleting someone with payslips
+        // silently took their pay out of every past month's payroll cost.
+        if (payrollRepository.existsByEmployee_Id(id)) {
+            throw new IllegalArgumentException(
+                    "Nhân viên đã có phiếu lương - xoá sẽ làm mất chi phí lương trong báo cáo các tháng trước.");
+        }
         // The STAFF login used to outlive its employee record. Locked rather than deleted: bookings it took
         // (handledBy) and the staff report still point at it, and an admin can still remove it.
         if (entity.getAccount() != null) {
