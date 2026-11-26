@@ -142,7 +142,7 @@ public class ChatServiceImpl implements ChatService {
                 ErrorCode.TOO_MANY_REQUESTS);
         String content = req.getContent().strip();
         if (content.isEmpty()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "content: must not be blank");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tin nhắn không được để trống.");
         }
 
         ChatMessage message = chatMessageRepository.save(ChatMessage.builder()

@@ -88,7 +88,7 @@ public class TourServiceImpl implements TourService {
         accessGuard.requireBranchManagerEditor(tour.getHotel().getId());
         boolean wasOnSale = TourPricing.onSale(tour, TourPricing.today());
         if (req.getName() != null && req.getName().isBlank()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "name: must not be blank");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tên tour không được để trống.");
         }
         tourMapper.updateEntity(tour, req);
         if (req.getName() != null) {
@@ -138,7 +138,7 @@ public class TourServiceImpl implements TourService {
         List<Room> rooms = roomRepository.findAllById(roomIds);
         if (rooms.size() != roomIds.size()
                 || rooms.stream().anyMatch(room -> !room.getHotel().getId().equals(hotelId))) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "roomIds: every room must belong to this branch");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Mọi phòng của gói phải thuộc cơ sở này.");
         }
         tour.getTourRooms().removeIf(link -> !roomIds.contains(link.getRoom().getId()));
         Set<Long> kept =
@@ -226,7 +226,7 @@ public class TourServiceImpl implements TourService {
         Tour tour = findTour(id);
         accessGuard.requireBranchManagerEditor(tour.getHotel().getId());
         if (file == null || file.isEmpty()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "file: must not be empty");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Hãy chọn một ảnh.");
         }
         tour.setPathImage(fileStorageService.uploadHotelImage(file));
         return toResponse(tourRepository.save(tour));

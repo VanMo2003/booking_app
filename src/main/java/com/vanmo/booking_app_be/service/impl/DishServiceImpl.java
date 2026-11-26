@@ -56,7 +56,7 @@ public class DishServiceImpl implements DishService {
         Dish dish = findDish(id);
         accessGuard.requireBranchManagerEditor(dish.getHotel().getId());
         if (req.getName() != null && req.getName().isBlank()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "name: must not be blank");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tên món không được để trống.");
         }
         dishMapper.updateEntity(dish, req);
         if (req.getName() != null) {
@@ -73,7 +73,7 @@ public class DishServiceImpl implements DishService {
         Dish dish = findDish(id);
         accessGuard.requireBranchManagerEditor(dish.getHotel().getId());
         if (file == null || file.isEmpty()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "file: must not be empty");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Hãy chọn một ảnh.");
         }
         dish.setPathImage(fileStorageService.uploadHotelImage(file));
         return dishMapper.toResponse(dishRepository.save(dish));

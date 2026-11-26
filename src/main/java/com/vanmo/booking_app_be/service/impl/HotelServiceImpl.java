@@ -65,7 +65,7 @@ public class HotelServiceImpl implements HotelService {
                 .findById(req.getAccountId())
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found id=" + req.getAccountId()));
         if (account.getRole() != Role.HOTEL_MANAGER) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Account must have role HOTEL_MANAGER");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tài khoản được giao phải là tài khoản quản lý cơ sở.");
         }
 
         HotelChain hotelChain = hotelChainRepository

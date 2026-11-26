@@ -91,7 +91,7 @@ public class ExcelReportServiceImpl implements ExcelReportService {
 
             return toBytes(workbook);
         } catch (IOException e) {
-            throw new AppException(ErrorCode.INTERNAL_ERROR, "Không tạo được file Excel: " + e.getMessage());
+            throw new AppException(ErrorCode.INTERNAL_ERROR, "Không tạo được file Excel, hãy thử lại.");
         }
     }
 
@@ -132,7 +132,7 @@ public class ExcelReportServiceImpl implements ExcelReportService {
 
             return toBytes(workbook);
         } catch (IOException e) {
-            throw new AppException(ErrorCode.INTERNAL_ERROR, "Không tạo được file Excel: " + e.getMessage());
+            throw new AppException(ErrorCode.INTERNAL_ERROR, "Không tạo được file Excel, hãy thử lại.");
         }
     }
 

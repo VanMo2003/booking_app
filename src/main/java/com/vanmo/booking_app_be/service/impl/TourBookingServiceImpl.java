@@ -418,7 +418,7 @@ public class TourBookingServiceImpl implements TourBookingService {
     private Customer currentCustomer() {
         Account caller = accessGuard.currentAccount();
         if (caller.getRole() != Role.CUSTOMER) {
-            throw new AppException(ErrorCode.UN_AUTHORIZED, "Only customers can book tours");
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Chỉ tài khoản khách mới đặt được tour.");
         }
         Customer customer = customerRepository.findByAccount_Id(caller.getId());
         if (customer == null) {

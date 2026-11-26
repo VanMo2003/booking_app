@@ -106,10 +106,10 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerResponse linkByPhone(String phoneNumber, String fullName) {
         Account caller = accessGuard.currentAccount();
         if (caller.getRole() != Role.CUSTOMER) {
-            throw new AppException(ErrorCode.UN_AUTHORIZED, "Only a customer account can claim a walk-in profile");
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Chỉ tài khoản khách mới nhận được hồ sơ khách vãng lai.");
         }
         if (customerRepository.findByAccount_Id(caller.getId()) != null) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "This account already has a customer profile");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tài khoản này đã có hồ sơ khách.");
         }
 
         // The phone number alone handed a walk-in guest's profile - name, hometown and every stay - to whoever typed

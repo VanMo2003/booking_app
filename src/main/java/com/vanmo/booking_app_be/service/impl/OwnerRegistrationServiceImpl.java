@@ -88,7 +88,7 @@ public class OwnerRegistrationServiceImpl implements OwnerRegistrationService {
     public ListHotelChainResponse resubmit(OwnerResubmitRequest req) {
         HotelChain chain = accessGuard.requireOwnChain();
         if (chain.isApproved()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Registration has already been approved");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Hồ sơ đã được duyệt nên không cần gửi lại.");
         }
         applyDetails(
                 chain,

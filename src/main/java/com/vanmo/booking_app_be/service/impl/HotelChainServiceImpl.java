@@ -60,7 +60,7 @@ public class HotelChainServiceImpl implements HotelChainService {
         }
 
         if (hotelChainRepository.findByAccount_Id(current.getId()) != null) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Account already owns a hotel chain");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tài khoản đã có hồ sơ khách sạn.");
         }
 
         HotelChain hotelChain = hotelChainMapper.toEntity(req);
