@@ -220,4 +220,24 @@ class AccountLockTest {
         return new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
                 jwt, AuthorityUtils.createAuthorityList("CUSTOMER"), "guest");
     }
+
+    @Test
+    void theAdminAccountCannotBeDeleted() {
+        AccountRepository accounts = mock(AccountRepository.class);
+        AccessGuard guard = mock(AccessGuard.class);
+        AccountServiceImpl service = new AccountServiceImpl(
+                accounts,
+                mock(NotificationRepository.class),
+                mock(DeviceTokenRepository.class),
+                mapper,
+                new BCryptPasswordEncoder(4),
+                guard,
+                new com.vanmo.booking_app_be.security.RequestRateLimiter());
+        when(accounts.findById("ad"))
+                .thenReturn(
+                        Optional.of(Account.builder().id("ad").role(Role.ADMIN).build()));
+
+        assertThatThrownBy(() -> service.delete("ad")).isInstanceOf(AppException.class);
+        org.mockito.Mockito.verify(accounts, org.mockito.Mockito.never()).delete(any());
+    }
 }

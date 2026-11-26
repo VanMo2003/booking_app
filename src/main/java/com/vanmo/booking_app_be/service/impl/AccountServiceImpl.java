@@ -149,11 +149,18 @@ public class AccountServiceImpl implements AccountService {
 
     @Transactional
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public void delete(String id) {
         accessGuard.requireAdmin();
         Account entity = accountRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found id=" + id));
+        // The admin is the only one who can unlock, review and delete; removing it leaves nobody to.
+        if (entity.getRole() == Role.ADMIN) {
+            throw new AppException(ErrorCode.UN_AUTHORIZED, "Không xoá được tài khoản quản trị.");
+        }
+        // Transactional: an account still referenced (a guest profile, a branch it manages) fails with 409, and its
+        // inbox and devices used to be gone by then already.
         // The inbox and device registrations belong to the account and go with it.
         notificationRepository.deleteAllByAccountId(id);
         deviceTokenRepository.deleteAllByAccountId(id);

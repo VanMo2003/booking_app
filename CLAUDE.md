@@ -405,7 +405,7 @@ longer be moved to another room by `PUT` (`RoomAmenityMapper` ignores `room`), a
 room's branch (`RoomAmenityBranchTest`). In `AccountServiceImpl`, an admin can only lock/unlock an
 account (`status`); role changes are rejected for everyone, password changes are allowed only for
 the account holder, and `GET /accounts` / `DELETE /accounts/{id}` are admin-only (delete also removes
-the account's notifications and device tokens).
+the account's notifications and device tokens, in one transaction, and refuses an ADMIN account).
 
 **Locking an account works now.** The lock is `Account.locked` (null = not locked); the API's `status` is
 `!locked` both ways (`AccountMapper`). The old `status` column was stored and never read - a locked account kept
