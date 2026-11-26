@@ -513,7 +513,8 @@ were missing before and are worth knowing:
 
 `POST /feedbacks` is a guest's word about their own finished stay (`FeedbackServiceImpl.checkReview`,
 `FeedbackCreateRuleTest`): the caller must be the CUSTOMER behind `customerId`, the booking must be that customer's
-and `COMPLETED`, and a second review of the same stay is a 400 rather than the unique key's 500. Before, staff or an
+and `COMPLETED`, and a second review of the same stay is a 400 rather than the unique key's 500. `reviewDate` is the server's
+day (Vietnam), not the request's - a review could be dated into any period of the ratings report. Before, staff or an
 owner could post five stars under any guest's name and a guest could review any booking id with no stay behind it.
 
 `PUT /feedbacks/{id}` takes `rating` as an `Integer` 1-5 (it was an unchecked `int`: left out it became 0 stars, and

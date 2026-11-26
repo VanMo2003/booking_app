@@ -153,4 +153,27 @@ class FeedbackServiceImplTest {
         req.setCustomerId(13L);
         return req;
     }
+
+    @org.junit.jupiter.api.Test
+    void theReviewIsDatedByTheServer() {
+        com.vanmo.booking_app_be.dto.request.FeedbackCreateRequest req =
+                new com.vanmo.booking_app_be.dto.request.FeedbackCreateRequest();
+        req.setBookingId(21L);
+        req.setCustomerId(13L);
+        req.setRating(5);
+        req.setReviewDate(java.time.LocalDate.of(2020, 1, 1));
+        org.mockito.Mockito.when(feedbackMapper.toEntity(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(inv -> com.vanmo.booking_app_be.entity.Feedback.builder()
+                        .rating(5)
+                        .reviewDate(java.time.LocalDate.of(2020, 1, 1))
+                        .build());
+
+        service.create(req);
+
+        org.mockito.ArgumentCaptor<com.vanmo.booking_app_be.entity.Feedback> saved =
+                org.mockito.ArgumentCaptor.forClass(com.vanmo.booking_app_be.entity.Feedback.class);
+        org.mockito.Mockito.verify(feedbackRepository).save(saved.capture());
+        org.assertj.core.api.Assertions.assertThat(saved.getValue().getReviewDate())
+                .isEqualTo(TourPricing.today());
+    }
 }

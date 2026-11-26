@@ -68,6 +68,9 @@ public class FeedbackServiceImpl implements FeedbackService {
                 feedbackRepository.existsByBooking_IdAndCustomer_Id(booking.getId(), customer.getId()));
 
         Feedback entity = feedbackMapper.toEntity(req);
+        // The day it was written, by the server's clock (Vietnam). It came from the request, so a review could be dated
+        // into any period of the ratings report - or into next year.
+        entity.setReviewDate(TourPricing.today());
         entity.setBooking(booking);
         entity.setCustomer(customer);
         Feedback saved = feedbackRepository.save(entity);
