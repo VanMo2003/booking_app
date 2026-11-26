@@ -76,4 +76,28 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().getCode()).isEqualTo(1025);
         assertThat(response.getBody().getMessage()).doesNotContain("Duplicate", "feedbacks", "UK");
     }
+
+    @Test
+    void anEntityFailingItsOwnValidationAtSaveIsA400() {
+        jakarta.validation.Validator validator =
+                jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator();
+        com.vanmo.booking_app_be.entity.Booking invalid = new com.vanmo.booking_app_be.entity.Booking();
+        var violations = validator.validate(invalid);
+        org.springframework.transaction.TransactionSystemException wrapped =
+                new org.springframework.transaction.TransactionSystemException(
+                        "Could not commit", new jakarta.validation.ConstraintViolationException(violations));
+
+        ResponseEntity<ApiResponse<Object>> response = handler.handleEntityValidation(wrapped);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getMessage()).contains(":");
+    }
+
+    @Test
+    void aTransactionFailureWithoutAViolationIsStillA500() {
+        ResponseEntity<ApiResponse<Object>> response = handler.handleEntityValidation(
+                new org.springframework.transaction.TransactionSystemException("disk full"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
 }

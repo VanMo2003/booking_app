@@ -41,6 +41,36 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.fail(ErrorCode.DATA_CONFLICT.getMessage(), ErrorCode.DATA_CONFLICT.getCode()));
     }
 
+    /**
+     * An entity's own Bean Validation (@NotNull, @Length...) failing at save. It used to fall through to the catch-all
+     * as a 500, although it is the caller's data that is wrong. Raised directly at flush, or wrapped in a
+     * TransactionSystemException when the commit triggers it.
+     */
+    @ExceptionHandler({
+        jakarta.validation.ConstraintViolationException.class,
+        org.springframework.transaction.TransactionSystemException.class
+    })
+    public ResponseEntity<ApiResponse<Object>> handleEntityValidation(Exception ex) {
+        jakarta.validation.ConstraintViolationException violation = constraintViolation(ex);
+        if (violation == null) {
+            return handleOther(ex);
+        }
+        String msg = violation.getConstraintViolations().stream()
+                .findFirst()
+                .map(v -> v.getPropertyPath() + ": " + v.getMessage())
+                .orElse("Dữ liệu không hợp lệ");
+        return ResponseEntity.badRequest().body(ApiResponse.fail(msg, ErrorCode.BAD_REQUEST.getCode()));
+    }
+
+    static jakarta.validation.ConstraintViolationException constraintViolation(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof jakarta.validation.ConstraintViolationException cve) {
+                return cve;
+            }
+        }
+        return null;
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(ErrorCode.UN_AUTHORIZED.getHttpStatusCode())

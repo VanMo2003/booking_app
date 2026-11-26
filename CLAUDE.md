@@ -89,7 +89,9 @@ Standard layered structure, one package per concern under `com.vanmo.booking_app
   ("Booking already paid") and come back as 400 with the message as is; `NoResourceFoundException` is a 404 (an
   anonymous probe of `/uploads/<anything>` bypasses security and used to be a 500 with a stack trace), and
   unsupported method / media type are 405 / 415 (`GlobalExceptionHandlerTest`). A `DataIntegrityViolationException` (a unique or foreign
-  key said no) is `DATA_CONFLICT` (1025, 409) with the constraint text in the log only. Free-text request fields get
+  key said no) is `DATA_CONFLICT` (1025, 409) with the constraint text in the log only. An entity's own Bean Validation failing at save
+  (`ConstraintViolationException`, or wrapped in `TransactionSystemException` at commit) is a 400 naming the field
+  (`handleEntityValidation`); a transaction failure with no violation inside stays a 500. Free-text request fields get
   an `@Size` matching what the column holds (booking `note`, review `comments`: 2000) - past a `TEXT` column's 64 KB
   the insert used to fail as a 500. Money fields (room price, service unit price, booking total and service lines,
   salary, payslips, manual report rows) carry `@PositiveOrZero` and quantities/capacity `@Positive`
