@@ -26,7 +26,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AppException.class)
     public ResponseEntity<ApiResponse<Object>> handleAppException(AppException ex) {
         return ResponseEntity.status(ex.getErrorCode().getHttpStatusCode())
-                .body(ApiResponse.fail(ex.getMessage(), ex.getErrorCode().getCode()));
+                .body(ApiResponse.fail(userMessage(ex), ex.getErrorCode().getCode()));
+    }
+
+    /**
+     * The not-found messages are developer notes ("Booking not found id=5"), dozens of them, and the app showed them
+     * as they came. A not-found with no Vietnamese in it answers the Vietnamese default; the note stays in the log.
+     */
+    static String userMessage(AppException ex) {
+        String message = ex.getMessage();
+        if (ex.getErrorCode() == ErrorCode.NOT_FOUND && (message == null || isAscii(message))) {
+            log.debug("Not found: {}", message);
+            return ErrorCode.NOT_FOUND.getMessage();
+        }
+        return message;
+    }
+
+    private static boolean isAscii(String text) {
+        return text.chars().allMatch(c -> c < 128);
     }
 
     /**

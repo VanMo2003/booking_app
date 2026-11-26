@@ -113,4 +113,18 @@ class GlobalExceptionHandlerTest {
         assertThat(GlobalExceptionHandler.tooLongColumn("Duplicate entry 'x' for key 'y'"))
                 .isNull();
     }
+
+    @Test
+    void aDevelopersNotFoundNoteIsNotShownToTheUser() {
+        ResponseEntity<ApiResponse<Object>> response =
+                handler.handleAppException(new ResourceNotFoundException("Booking not found id=5"));
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody().getMessage()).isEqualTo("Không tìm thấy dữ liệu yêu cầu.");
+
+        // A message written for the user stays as it is.
+        assertThat(handler.handleAppException(new ResourceNotFoundException("Không có mã ABC."))
+                        .getBody()
+                        .getMessage())
+                .isEqualTo("Không có mã ABC.");
+    }
 }
