@@ -11,13 +11,17 @@ import com.vanmo.booking_app_be.dto.response.BookedRoomNightRow;
 import com.vanmo.booking_app_be.entity.BookingRoom;
 import com.vanmo.booking_app_be.entity.enums.BookingStatus;
 
+/**
+ * Availability counts PAYING with PENDING and CONFIRMED: nothing sets it today, but rows from older builds may hold it,
+ * and a booking waiting for its online payment holds its rooms.
+ */
 public interface BookingRoomRepository extends JpaRepository<BookingRoom, Long> {
     @Query(
             """
 		select distinct br.room.id
 		from BookingRoom br
 		join br.booking b
-		where b.bookingStatus in ('PENDING', 'CONFIRMED')
+		where b.bookingStatus in ('PAYING', 'PENDING', 'CONFIRMED')
 		and b.checkinDate < :checkout
 		and b.checkoutDate > :checkin
 	""")
@@ -29,7 +33,7 @@ public interface BookingRoomRepository extends JpaRepository<BookingRoom, Long> 
 		from BookingRoom br
 		join br.booking b
 		where br.room.id = :roomId
-		and b.bookingStatus in ('PENDING', 'CONFIRMED')
+		and b.bookingStatus in ('PAYING', 'PENDING', 'CONFIRMED')
 		and b.checkinDate < :checkout
 		and b.checkoutDate > :checkin
 	""")
@@ -44,7 +48,7 @@ public interface BookingRoomRepository extends JpaRepository<BookingRoom, Long> 
 		join br.booking b
 		where br.room.id = :roomId
 		and b.id <> :bookingId
-		and b.bookingStatus in ('PENDING', 'CONFIRMED')
+		and b.bookingStatus in ('PAYING', 'PENDING', 'CONFIRMED')
 		and b.checkinDate < :checkout
 		and b.checkoutDate > :checkin
 	""")
