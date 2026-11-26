@@ -23,6 +23,8 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         response.setStatus(errorCode.getHttpStatusCode().value());
 
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        // The writer defaults to ISO-8859-1: the Vietnamese message came out as question marks.
+        response.setCharacterEncoding(java.nio.charset.StandardCharsets.UTF_8.name());
 
         ApiResponse<?> apiResponse = ApiResponse.builder()
                 .code(errorCode.getCode())

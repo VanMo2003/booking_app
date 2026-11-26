@@ -132,7 +132,7 @@ public class GlobalExceptionHandler {
         String msg = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst()
                 .map(err -> err.getField() + ": " + err.getDefaultMessage())
-                .orElse("Validation error");
+                .orElse("Dữ liệu không hợp lệ");
         return ResponseEntity.badRequest().body(ApiResponse.fail(msg, 402));
     }
 
