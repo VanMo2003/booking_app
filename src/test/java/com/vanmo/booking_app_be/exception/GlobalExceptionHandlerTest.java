@@ -189,4 +189,26 @@ class GlobalExceptionHandlerTest {
                         .getStatusCode())
                 .isEqualTo(HttpStatus.NOT_ACCEPTABLE);
     }
+
+    @Test
+    void aValueOfTheWrongTypeNamesItsField() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        Exception cause = null;
+        try {
+            mapper.readValue(
+                    "{\"name\":\"Pho\",\"category\":\"XYZ\"}",
+                    com.vanmo.booking_app_be.dto.request.DishUpdateRequest.class);
+        } catch (Exception e) {
+            cause = e;
+        }
+        org.springframework.http.converter.HttpMessageNotReadableException ex =
+                new org.springframework.http.converter.HttpMessageNotReadableException(
+                        "JSON parse error", cause, new org.springframework.mock.http.MockHttpInputMessage(new byte[0]));
+
+        ResponseEntity<ApiResponse<Object>> response = handler.handleUnreadableBody(ex);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getMessage()).isEqualTo("category: giá trị không hợp lệ");
+        assertThat(response.getBody().getCode()).isEqualTo(402);
+    }
 }

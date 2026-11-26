@@ -218,8 +218,24 @@ public class GlobalExceptionHandler {
     /** A body that is not readable JSON at all (truncated, wrong type in a field) - also a 400. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Object>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        // A value of the wrong type ("category": "XYZ", "price": "abc") names its field, so the app can say which
+        // one; only a body that is not JSON at all keeps the general message.
+        String field = badField(ex.getCause());
+        if (field != null) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail(field + ": giá trị không hợp lệ", FIELD_ERROR));
+        }
         return ResponseEntity.badRequest()
                 .body(ApiResponse.fail("Nội dung gửi lên không đọc được", ErrorCode.BAD_REQUEST.getCode()));
+    }
+
+    static String badField(Throwable cause) {
+        if (cause instanceof com.fasterxml.jackson.databind.exc.MismatchedInputException mismatch
+                && !mismatch.getPath().isEmpty()) {
+            com.fasterxml.jackson.databind.JsonMappingException.Reference last =
+                    mismatch.getPath().get(mismatch.getPath().size() - 1);
+            return last.getFieldName();
+        }
+        return null;
     }
 
     /**
