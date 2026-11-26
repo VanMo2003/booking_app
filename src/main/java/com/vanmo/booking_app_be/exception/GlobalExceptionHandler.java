@@ -258,6 +258,12 @@ public class GlobalExceptionHandler {
             String constant = message.substring(message.lastIndexOf('.') + 1);
             return "Giá trị không hợp lệ: " + constant;
         }
+        // Every message this project writes for the user is Vietnamese; one with no Vietnamese in it comes from a
+        // library ("Failed to convert...", "Could not ...") and may describe internals. Logged, not returned.
+        if (message == null || message.chars().allMatch(c -> c < 128)) {
+            log.warn("Rejected request with a library message: {}", message);
+            return ErrorCode.BAD_REQUEST.getMessage();
+        }
         return message;
     }
 

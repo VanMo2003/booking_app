@@ -45,15 +45,26 @@ class GlobalExceptionHandlerTest {
     @Test
     void aRefusalWrittenForTheUserIsA400WithItsOwnWords() {
         ResponseEntity<ApiResponse<Object>> paid =
-                handler.handleRejectedRequest(new IllegalStateException("Booking already paid"));
+                handler.handleRejectedRequest(new IllegalStateException("Đơn đã được thanh toán."));
         ResponseEntity<ApiResponse<Object>> dates =
-                handler.handleRejectedRequest(new IllegalArgumentException("Checkout date must be after checkin date"));
+                handler.handleRejectedRequest(new IllegalArgumentException("Ngày trả phòng phải sau ngày nhận phòng."));
 
         assertThat(paid.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         // No "Unexpected error: " prefix any more - the app no longer has to strip it.
-        assertThat(paid.getBody().getMessage()).isEqualTo("Booking already paid");
+        assertThat(paid.getBody().getMessage()).isEqualTo("Đơn đã được thanh toán.");
         assertThat(dates.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(dates.getBody().getMessage()).isEqualTo("Checkout date must be after checkin date");
+        assertThat(dates.getBody().getMessage()).isEqualTo("Ngày trả phòng phải sau ngày nhận phòng.");
+    }
+
+    @Test
+    void aLibrarysOwnMessageIsNotHandedToTheUser() {
+        ResponseEntity<ApiResponse<Object>> response = handler.handleRejectedRequest(
+                new IllegalStateException("Failed to convert value of type 'java.lang.String' to required type"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getMessage())
+                .isEqualTo("Yêu cầu không hợp lệ.")
+                .doesNotContain("java.lang");
     }
 
     @Test

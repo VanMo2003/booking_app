@@ -109,7 +109,10 @@ Standard layered structure, one package per concern under `com.vanmo.booking_app
   validator's own messages - Hibernate Validator has no Vietnamese bundle) are Vietnamese too; a validation error is
   `"field: <predicate>"` and the app puts its own label on the field. A not-found whose message has no Vietnamese in
   it (a developer note like "Booking not found id=5") is answered with the `NOT_FOUND` default
-  (`GlobalExceptionHandler.userMessage`). Anything that writes a response by hand must set UTF-8 - the 401 entry
+  (`GlobalExceptionHandler.userMessage`). Likewise a 400 from an `IllegalArgumentException`/
+  `IllegalStateException` whose message has no Vietnamese in it is a library's ("Failed to convert...") and is answered
+  with the `BAD_REQUEST` default, the original logged (`rejection`); "No enum constant ...Role.BOSS" becomes
+  "Giá trị không hợp lệ: BOSS". So a message meant for the user must be Vietnamese, or it will not be shown. Anything that writes a response by hand must set UTF-8 - the 401 entry
   point wrote through an ISO-8859-1 writer and turned the Vietnamese into question marks (`EntryPointEncodingTest`).
 - `scheduler` — `PaymentExpireScheduler` polls every 60s to expire stale pending-payment bookings.
 - `utils` — `VNPayUtil`, `AppLinks` (app deep links), `NotificationMessages` (notification copy).
