@@ -26,7 +26,9 @@ public class BookingCreateRequest {
     @NotNull
     LocalDate checkoutDate;
 
+    @Builder.Default
     String bookingStatus = PENDING.name();
+
     String paymentMethod;
     //    String paymentStatus;
     Long hotelId;

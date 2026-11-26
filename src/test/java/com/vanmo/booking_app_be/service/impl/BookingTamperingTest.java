@@ -498,4 +498,17 @@ class BookingTamperingTest {
         // Room 103 at 400 000 a night, two nights.
         assertThat(booking.getTotalAmount()).isEqualByComparingTo("800000");
     }
+
+    @Test
+    void aMissingPaymentMethodIsCashAndAnUnknownOneIsRefused() {
+        when(accessGuard.currentAccount()).thenReturn(guestAccount);
+        BookingCreateRequest none = request(101L, null, null);
+        none.setPaymentMethod(null);
+        service.create(none);
+        assertThat(saved().getPaymentMethod()).isEqualTo(com.vanmo.booking_app_be.entity.enums.PaymentMethod.CASH);
+
+        BookingCreateRequest odd = request(101L, null, null);
+        odd.setPaymentMethod("BITCOIN");
+        assertThatThrownBy(() -> service.create(odd)).isInstanceOf(AppException.class);
+    }
 }

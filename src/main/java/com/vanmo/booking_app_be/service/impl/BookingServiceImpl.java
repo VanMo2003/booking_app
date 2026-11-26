@@ -113,6 +113,19 @@ public class BookingServiceImpl implements BookingService {
         if (req.getHotelId() == null || req.getCustomerId() == null) {
             throw invalidBooking("Thiếu cơ sở hoặc khách của đơn.");
         }
+        // Parsed here so a missing method is cash (it failed the entity's @NotNull at save, a 500) and an unknown one
+        // gets the Vietnamese message instead of Java's "No enum constant".
+        req.setPaymentMethod(
+                req.getPaymentMethod() == null || req.getPaymentMethod().isBlank()
+                        ? PaymentMethod.CASH.name()
+                        : parsePaymentMethod(req.getPaymentMethod()).name());
+        if (req.getBookingStatus() != null) {
+            try {
+                BookingStatus.valueOf(req.getBookingStatus());
+            } catch (IllegalArgumentException e) {
+                throw invalidBooking("Trạng thái đơn không hợp lệ: " + req.getBookingStatus());
+            }
+        }
         Hotel hotel = hotelRepository
                 .findById(req.getHotelId())
                 .orElseThrow(() -> invalidBooking("Không có cơ sở mã " + req.getHotelId() + "."));
