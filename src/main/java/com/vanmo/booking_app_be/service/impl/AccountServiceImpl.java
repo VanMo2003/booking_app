@@ -164,7 +164,15 @@ public class AccountServiceImpl implements AccountService {
         // The inbox and device registrations belong to the account and go with it.
         notificationRepository.deleteAllByAccountId(id);
         deviceTokenRepository.deleteAllByAccountId(id);
-        accountRepository.delete(entity);
+        try {
+            accountRepository.delete(entity);
+            accountRepository.flush();
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Still the account of a guest profile, a branch it manages, a chain or an employee: the generic 409
+            // "duplicate data" told the admin nothing. The transaction rolls back, inbox and devices included.
+            throw new IllegalArgumentException(
+                    "Tài khoản còn gắn với hồ sơ khách, cơ sở, chuỗi hoặc nhân viên - hãy gỡ những mục đó trước.");
+        }
     }
 
     static final int WRONG_CURRENT_PASSWORD_PER_HOUR = 5;

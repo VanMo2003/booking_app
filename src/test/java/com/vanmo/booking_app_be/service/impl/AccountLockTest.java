@@ -271,4 +271,28 @@ class AccountLockTest {
         assertThatThrownBy(() -> service.delete(4L)).isInstanceOf(IllegalArgumentException.class);
         org.mockito.Mockito.verify(employees, org.mockito.Mockito.never()).delete(any());
     }
+
+    @Test
+    void anAccountStillInUseSaysWhatToRemoveFirst() {
+        AccountRepository accounts = mock(AccountRepository.class);
+        AccessGuard guard = mock(AccessGuard.class);
+        AccountServiceImpl service = new AccountServiceImpl(
+                accounts,
+                mock(NotificationRepository.class),
+                mock(DeviceTokenRepository.class),
+                mapper,
+                new BCryptPasswordEncoder(4),
+                guard,
+                new com.vanmo.booking_app_be.security.RequestRateLimiter());
+        when(accounts.findById("c"))
+                .thenReturn(Optional.of(
+                        Account.builder().id("c").role(Role.CUSTOMER).build()));
+        org.mockito.Mockito.doThrow(new org.springframework.dao.DataIntegrityViolationException("fk"))
+                .when(accounts)
+                .flush();
+
+        assertThatThrownBy(() -> service.delete("c"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("gỡ những mục đó trước");
+    }
 }
