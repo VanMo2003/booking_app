@@ -70,6 +70,7 @@ Mọi kiểm tra quyền sở hữu nằm ở `AccessGuard`, gọi từ tầng s
 
 ## 6. Kiểm thử
 
-- 382 test đơn vị (`./mvnw test '-Dtest=!BookingAppBeApplicationTests'`) và một test khởi động cả ứng dụng với
+- 386 test đơn vị (`./mvnw test '-Dtest=!BookingAppBeApplicationTests'`) và một test khởi động cả ứng dụng với
   MySQL thật, đều chạy trong GitLab CI.
+- App Flutter: `flutter analyze` và toàn bộ test chạy trên GitHub Actions mỗi lần đẩy code.
 - Bộ Postman (`scripts/run-postman.ps1`) chạy toàn bộ API từ đầu tới cuối, gồm các trường hợp bị từ chối.
