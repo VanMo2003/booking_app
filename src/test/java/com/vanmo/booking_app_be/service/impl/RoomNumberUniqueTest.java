@@ -101,4 +101,14 @@ class RoomNumberUniqueTest {
                         RoomServiceImpl.statusOn(com.vanmo.booking_app_be.entity.enums.RoomStatus.BOOKED, false))
                 .isEqualTo(com.vanmo.booking_app_be.entity.enums.RoomStatus.AVAILABLE);
     }
+
+    @Test
+    void aSearchNeedsACheckoutAfterTheCheckin() {
+        java.time.LocalDate day = java.time.LocalDate.of(2026, 12, 1);
+        assertThatThrownBy(() -> RoomServiceImpl.requireStay(day, day)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> RoomServiceImpl.requireStay(day, day.minusDays(2)))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatCode(() -> RoomServiceImpl.requireStay(day, day.plusDays(2)))
+                .doesNotThrowAnyException();
+    }
 }

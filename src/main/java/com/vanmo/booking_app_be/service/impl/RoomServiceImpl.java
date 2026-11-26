@@ -150,6 +150,7 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public List<RoomResponse> getRoomsByDate(Long hotelId, LocalDate checkinDate, LocalDate checkoutDate) {
+        requireStay(checkinDate, checkoutDate);
         List<Room> rooms = roomRepository.findAllByHotel_Id(hotelId);
 
         List<Long> bookedRoomIds = bookingRoomRepository.findBookedRoomIds(checkinDate, checkoutDate);
@@ -163,6 +164,16 @@ public class RoomServiceImpl implements RoomService {
                     return response;
                 })
                 .toList();
+    }
+
+    /**
+     * A checkout on or before the check-in overlaps no booking, so every room came back free - a search that
+     * promised rooms the booking screen would then refuse.
+     */
+    static void requireStay(LocalDate checkin, LocalDate checkout) {
+        if (checkin == null || checkout == null || !checkout.isAfter(checkin)) {
+            throw new IllegalArgumentException("Ngày trả phòng phải sau ngày nhận phòng.");
+        }
     }
 
     static RoomStatus statusOn(RoomStatus stored, boolean booked) {

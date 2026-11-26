@@ -221,6 +221,7 @@ public class HotelServiceImpl implements HotelService {
 
     @Override
     public List<ListHotelResponse> searchByDate(LocalDate checkinDate, LocalDate checkoutDate) {
+        RoomServiceImpl.requireStay(checkinDate, checkoutDate);
         List<Hotel> hotels = hotelRepository.findAll();
         List<Long> bookedRoomIds = bookingRoomRepository.findBookedRoomIds(checkinDate, checkoutDate);
 
