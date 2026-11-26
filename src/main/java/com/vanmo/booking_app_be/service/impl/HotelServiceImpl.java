@@ -52,6 +52,7 @@ public class HotelServiceImpl implements HotelService {
     private final FileStorageService fileStorageService;
     private final HotelImageRepository hotelImageRepository;
     private final com.vanmo.booking_app_be.repository.BookingRepository bookingRepository;
+    private final com.vanmo.booking_app_be.repository.TourBookingRepository tourBookingRepository;
     private final BookingRoomRepository bookingRoomRepository;
     private final AccessGuard accessGuard;
 
@@ -210,7 +211,8 @@ public class HotelServiceImpl implements HotelService {
         accessGuard.requireChainOwner(hotel.getHotelChain().getId());
         // Bookings are the revenue history and are not deleted with the branch; the database refused it and the
         // owner read "duplicate data". Pausing the branch keeps its history and stops new bookings.
-        if (bookingRepository.existsByHotel_Id(id)) {
+        // Tour orders cascade with the branch, so they count too: their tourAmount is the tour revenue.
+        if (bookingRepository.existsByHotel_Id(id) || tourBookingRepository.existsByHotel_Id(id)) {
             throw new IllegalArgumentException(
                     "Cơ sở đã có đơn đặt nên không xoá được - hãy tạm ngừng cơ sở để không nhận đơn mới.");
         }

@@ -140,4 +140,6 @@ public interface TourBookingRepository extends JpaRepository<TourBooking, Long> 
 
     /** Orders a guest has waiting for the branch - the cap on open tour orders counts these. */
     long countByCustomer_IdAndStatus(Long customerId, TourBookingStatus status);
+
+    boolean existsByHotel_Id(Long hotelId);
 }
