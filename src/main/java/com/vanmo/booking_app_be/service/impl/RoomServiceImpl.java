@@ -152,18 +152,19 @@ public class RoomServiceImpl implements RoomService {
 
         return rooms.stream()
                 .map(room -> {
-                    RoomStatus status = room.getStatus();
-
-                    if (status == RoomStatus.MAINTENANCE) {
-                        room.setStatus(RoomStatus.MAINTENANCE);
-                    } else if (bookedRoomIds.contains(room.getId())) {
-                        room.setStatus(RoomStatus.BOOKED);
-                    } else {
-                        room.setStatus(RoomStatus.AVAILABLE);
-                    }
-
-                    return roomMapper.toResponse(room);
+                    // The date's status goes on the response only. It used to be written onto the managed Room
+                    // entity - BOOKED, or AVAILABLE over whatever was stored - one flush away from the database.
+                    RoomResponse response = roomMapper.toResponse(room);
+                    response.setStatus(statusOn(room.getStatus(), bookedRoomIds.contains(room.getId())));
+                    return response;
                 })
                 .toList();
+    }
+
+    static RoomStatus statusOn(RoomStatus stored, boolean booked) {
+        if (stored == RoomStatus.MAINTENANCE) {
+            return RoomStatus.MAINTENANCE;
+        }
+        return booked ? RoomStatus.BOOKED : RoomStatus.AVAILABLE;
     }
 }

@@ -124,6 +124,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
         Employee entity = employeeRepository
                 .findById(id)

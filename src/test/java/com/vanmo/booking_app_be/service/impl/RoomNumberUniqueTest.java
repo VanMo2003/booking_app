@@ -88,4 +88,17 @@ class RoomNumberUniqueTest {
         assertThatThrownBy(() -> service.update(5L, req)).isInstanceOf(IllegalArgumentException.class);
         verify(roomRepository, never()).save(any());
     }
+
+    @Test
+    void aDatesStatusIsWorkedOutWithoutTouchingTheRoom() {
+        org.assertj.core.api.Assertions.assertThat(
+                        RoomServiceImpl.statusOn(com.vanmo.booking_app_be.entity.enums.RoomStatus.MAINTENANCE, true))
+                .isEqualTo(com.vanmo.booking_app_be.entity.enums.RoomStatus.MAINTENANCE);
+        org.assertj.core.api.Assertions.assertThat(
+                        RoomServiceImpl.statusOn(com.vanmo.booking_app_be.entity.enums.RoomStatus.AVAILABLE, true))
+                .isEqualTo(com.vanmo.booking_app_be.entity.enums.RoomStatus.BOOKED);
+        org.assertj.core.api.Assertions.assertThat(
+                        RoomServiceImpl.statusOn(com.vanmo.booking_app_be.entity.enums.RoomStatus.BOOKED, false))
+                .isEqualTo(com.vanmo.booking_app_be.entity.enums.RoomStatus.AVAILABLE);
+    }
 }
