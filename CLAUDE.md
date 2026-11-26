@@ -124,6 +124,10 @@ Three levels, each tied to an `Account` by role:
 
 `ADMIN` can read everything but is review-only (see *Admin is review-only*).
 
+Deleting is guarded with a reason the owner can act on: a branch with any booking is refused ("tạm ngừng" it
+instead - bookings are the revenue history), and a chain that still has branches is refused. Both used to reach the
+foreign key and answer 409 "duplicate data".
+
 ### Food menu
 
 `Dish` (`dishes` table: name, description, price, `DishCategory` enum, `pathImage`, `available`)

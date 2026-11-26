@@ -116,6 +116,10 @@ public class HotelChainServiceImpl implements HotelChainService {
         HotelChain hotelChain = hotelChainRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel chain not found with id=" + id));
+        // Branches are not deleted with the chain; the database refused it and the owner read "duplicate data".
+        if (!hotelRepository.findAllByHotelChain_Id(id).isEmpty()) {
+            throw new IllegalArgumentException("Chuỗi còn cơ sở - hãy xoá các cơ sở trước.");
+        }
         hotelChainRepository.delete(hotelChain);
     }
 }

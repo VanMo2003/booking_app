@@ -473,4 +473,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     /** Open bookings a guest holds - the cap on self-service bookings counts these. */
     long countByCustomer_IdAndBookingStatus(Long customerId, BookingStatus bookingStatus);
+
+    boolean existsByHotel_Id(Long hotelId);
 }
