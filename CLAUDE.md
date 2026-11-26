@@ -100,6 +100,14 @@ Standard layered structure, one package per concern under `com.vanmo.booking_app
   parameter (`MissingServletRequestParameterException`) and an unreadable body
   (`HttpMessageNotReadableException`) are mapped explicitly - add one when a new endpoint can fail that
   way (`AiControllerTest` pins the AI endpoints' HTTP behaviour).
+- **Messages reach the user as written, in Vietnamese.** The app shows `message` as it comes (it only still
+  translates English text from older servers), so a new `AppException`/`IllegalArgumentException` message is written
+  in Vietnamese for the user. `ErrorCode` defaults and `src/main/resources/ValidationMessages.properties` (the
+  validator's own messages - Hibernate Validator has no Vietnamese bundle) are Vietnamese too; a validation error is
+  `"field: <predicate>"` and the app puts its own label on the field. A not-found whose message has no Vietnamese in
+  it (a developer note like "Booking not found id=5") is answered with the `NOT_FOUND` default
+  (`GlobalExceptionHandler.userMessage`). Anything that writes a response by hand must set UTF-8 - the 401 entry
+  point wrote through an ISO-8859-1 writer and turned the Vietnamese into question marks (`EntryPointEncodingTest`).
 - `scheduler` — `PaymentExpireScheduler` polls every 60s to expire stale pending-payment bookings.
 - `utils` — `VNPayUtil`, `AppLinks` (app deep links), `NotificationMessages` (notification copy).
 
