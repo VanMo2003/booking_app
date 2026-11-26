@@ -1,7 +1,5 @@
 package com.vanmo.booking_app_be.dto.request;
 
-import jakarta.validation.constraints.NotNull;
-
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -12,18 +10,18 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class HotelUpdateRequest {
-    @NotNull
+    @jakarta.validation.constraints.NotBlank
     String name;
 
-    @NotNull
+    @jakarta.validation.constraints.NotBlank
     String address;
 
-    @NotNull
+    @jakarta.validation.constraints.NotBlank
     String phone;
 
     String description;
 
-    @NotNull
+    @jakarta.validation.constraints.NotBlank
     String category;
 
     String pathImage;

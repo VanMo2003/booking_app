@@ -221,6 +221,10 @@ found running on that compose default, i.e. anyone who had read the repository c
 account with no password. `docker-compose.yml` no longer has a default (`${JWT_SIGNER_KEY:?...}`), so compose
 stops with a message instead of silently using a public key (`SigningKeyCheckTest`).
 
+**A missing or unreadable token is just invalid**: `verifyToken` answers `UN_AUTHENTICATED` for a null, blank or
+unparsable token (`UnreadableTokenTest`) - it was a NullPointerException / ParseException, a 500, from
+`/auth/introspect` and `/auth/refreshToken`.
+
 **Only access tokens open the API.** `CustomJwtDecoder.requireAccessToken` refuses a JWT whose `token_type` is not
 `ACCESS` (`AccessTokenOnlyTest`; folder 08 sends a refresh token as bearer and expects 401). The refresh token has the
 same subject and scope but lives 7 days, and it used to work as a bearer token on every endpoint.

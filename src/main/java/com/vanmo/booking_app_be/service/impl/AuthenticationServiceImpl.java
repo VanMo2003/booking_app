@@ -233,7 +233,17 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     }
 
     private SignedJWT verifyToken(String token) throws ParseException, JOSEException {
-        SignedJWT signedJWT = SignedJWT.parse(token);
+        // A missing or unreadable token is simply not a valid one: it used to surface as a NullPointerException or
+        // ParseException, i.e. a 500 from /auth/introspect and /auth/refreshToken.
+        if (token == null || token.isBlank()) {
+            throw new AppException(ErrorCode.UN_AUTHENTICATED);
+        }
+        SignedJWT signedJWT;
+        try {
+            signedJWT = SignedJWT.parse(token.strip());
+        } catch (ParseException e) {
+            throw new AppException(ErrorCode.UN_AUTHENTICATED);
+        }
         JWSVerifier verifier = new MACVerifier(SIGNER_KEY.getBytes());
 
         var verified = signedJWT.verify(verifier);
@@ -241,7 +251,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
 
-        if (expiryTime.before(new Date())) throw new AppException(ErrorCode.UN_AUTHENTICATED);
+        if (expiryTime == null || expiryTime.before(new Date())) throw new AppException(ErrorCode.UN_AUTHENTICATED);
 
         if (invalidatedRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
             throw new AppException(ErrorCode.UN_AUTHENTICATED);
