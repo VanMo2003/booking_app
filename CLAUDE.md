@@ -512,7 +512,8 @@ were missing before and are worth knowing:
 and `COMPLETED`, and a second review of the same stay is a 400 rather than the unique key's 500. Before, staff or an
 owner could post five stars under any guest's name and a guest could review any booking id with no stay behind it.
 
-`PUT /feedbacks/{id}` is the author's only, and `DELETE /feedbacks/{id}` the author's or an admin's (moderation) -
+`PUT /feedbacks/{id}` takes `rating` as an `Integer` 1-5 (it was an unchecked `int`: left out it became 0 stars, and
+999 went into the averages; `ReviewRatingRangeTest`) and is the author's only, and `DELETE /feedbacks/{id}` the author's or an admin's (moderation) -
 never the branch's, which would be a hotel deleting its bad reviews (`FeedbackServiceImpl.checkAuthor`,
 `FeedbackAuthorTest`). Both used to be open to any signed-in account: a competitor could rewrite five stars to one,
 which also fires the low-rating alert.
