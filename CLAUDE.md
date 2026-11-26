@@ -337,7 +337,9 @@ seats (`TourRepository.lockById` before summing a departure's open orders) and v
 (`VoucherRepository.lockByCode`/`lockById` in `reserve`/`release`, where `usedCount + 1` on an unlocked read let two
 orders take the last use). Request DTO fields with an initializer
 (`boolean active = true`) carry `@Builder.Default`: without it Lombok's builder drops the default, which is how every
-staff account came to be created with `status = false`.
+staff account came to be created with `status = false`. Update DTOs use `Boolean`, never `boolean`, for flags (`HotelUpdateRequest.active`,
+`AmenityUpdateRequest.common`; `OmittedFlagTest`): a primitive that a PUT left out arrived as false and switched the
+branch off, because the mapper's "ignore null" cannot see a primitive.
 A guest may not set `PAID` (or touch a paid booking) through `PUT /bookings/{id}/payment-status`
 (`checkGuestPaymentStatus`; folder 08 pins it) - it used to let a guest mark their own booking paid; in a guest's
 session that method is only the VNPay callback recording FAILED/UNPAID. **VNPay** charges the booking's own total (`PaymentServiceImpl.payableVnd`) - the `amount` parameter is accepted for

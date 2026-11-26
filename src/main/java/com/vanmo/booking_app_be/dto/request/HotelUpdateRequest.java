@@ -27,5 +27,6 @@ public class HotelUpdateRequest {
     String category;
 
     String pathImage;
-    boolean active;
+    // Boolean, not boolean: a request that left it out used to send false and silently switch it off.
+    Boolean active;
 }

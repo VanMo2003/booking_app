@@ -12,5 +12,6 @@ import lombok.experimental.FieldDefaults;
 public class AmenityUpdateRequest {
     String name;
     String description;
-    boolean common;
+    // Boolean, not boolean: a request that left it out used to send false and silently switch it off.
+    Boolean common;
 }
