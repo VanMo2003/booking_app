@@ -245,7 +245,20 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     public ResponseEntity<ApiResponse<Object>> handleRejectedRequest(RuntimeException ex) {
-        return ResponseEntity.badRequest().body(ApiResponse.fail(ex.getMessage(), ErrorCode.BAD_REQUEST.getCode()));
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.fail(rejection(ex.getMessage()), ErrorCode.BAD_REQUEST.getCode()));
+    }
+
+    /**
+     * Enum.valueOf on a value the caller sent ("role": "BOSS", ?bookingStatus=XYZ) says "No enum constant
+     * com.vanmo...Role.BOSS" - the class path, in English. The caller gets the value back in Vietnamese instead.
+     */
+    static String rejection(String message) {
+        if (message != null && message.startsWith("No enum constant ")) {
+            String constant = message.substring(message.lastIndexOf('.') + 1);
+            return "Giá trị không hợp lệ: " + constant;
+        }
+        return message;
     }
 
     /**

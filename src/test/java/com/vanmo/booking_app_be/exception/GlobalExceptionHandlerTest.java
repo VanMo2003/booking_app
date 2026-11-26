@@ -211,4 +211,19 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().getMessage()).isEqualTo("category: giá trị không hợp lệ");
         assertThat(response.getBody().getCode()).isEqualTo(402);
     }
+
+    @Test
+    void anUnknownEnumValueIsNamedWithoutTheClassPath() {
+        IllegalArgumentException ex;
+        try {
+            com.vanmo.booking_app_be.entity.enums.Role.valueOf("BOSS");
+            throw new AssertionError();
+        } catch (IllegalArgumentException e) {
+            ex = e;
+        }
+
+        String message = handler.handleRejectedRequest(ex).getBody().getMessage();
+
+        assertThat(message).isEqualTo("Giá trị không hợp lệ: BOSS").doesNotContain("com.vanmo");
+    }
 }
