@@ -33,6 +33,10 @@ public class CustomerServiceImpl implements CustomerService {
     private final BookingRepository bookingRepository;
     private final CustomerMapper customerMapper;
     private final AccessGuard accessGuard;
+    private final com.vanmo.booking_app_be.security.RequestRateLimiter rateLimiter;
+
+    /** Failed walk-in claims per account per hour: a known phone number must not allow guessing names forever. */
+    static final int FAILED_CLAIMS_PER_HOUR = 5;
 
     @Override
     public CustomerResponse create(CustomerCreateRequest req) {
@@ -114,8 +118,16 @@ public class CustomerServiceImpl implements CustomerService {
         Customer walkIn = customerRepository.findAllByPhoneNumberAndAccountIsNull(phoneNumber).stream()
                 .filter(c -> sameName(c.getFullName(), fullName))
                 .findFirst()
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("No unlinked walk-in profile with phone=" + phoneNumber));
+                .orElse(null);
+        if (walkIn == null) {
+            // Counted only on a miss, after which the answer is the same "not found" either way.
+            rateLimiter.check(
+                    "walk-in-claim:" + caller.getId(),
+                    FAILED_CLAIMS_PER_HOUR,
+                    java.time.Duration.ofHours(1),
+                    ErrorCode.TOO_MANY_REQUESTS);
+            throw new ResourceNotFoundException("No unlinked walk-in profile with phone=" + phoneNumber);
+        }
 
         walkIn.setAccount(caller);
         return customerMapper.toResponse(customerRepository.save(walkIn));

@@ -849,7 +849,8 @@ the *same* `Customer` row (matched on phone **and** the name given at the desk -
 `CustomerServiceImpl.sameName`; unlinked rows only) instead of creating a duplicate. The phone alone used to hand
 the profile and every stay on it to whoever typed the number in; a wrong name answers 404 like an unknown number,
 so the endpoint never says which numbers are on file, and an old app build without `fullName` simply falls through
-to creating a new profile (`CustomerLinkNameTest`);
+to creating a new profile (`CustomerLinkNameTest`); misses are capped at `FAILED_CLAIMS_PER_HOUR` (5) per account
+(`WalkInClaimThrottleTest`) so a known phone number does not allow guessing names;
 `GET /customers/search?phoneNumber=` is the front-desk lookup that stops duplicates in the first
 place.
 
