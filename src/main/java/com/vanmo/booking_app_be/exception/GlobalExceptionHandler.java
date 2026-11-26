@@ -23,6 +23,12 @@ import lombok.extern.slf4j.Slf4j;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    /**
+     * Code of a "field: message" answer. The app reads it to put its own Vietnamese label on the field, so every
+     * field-level refusal uses it - request validation, entity validation and the database's column errors.
+     */
+    static final int FIELD_ERROR = 402;
+
     @ExceptionHandler(AppException.class)
     public ResponseEntity<ApiResponse<Object>> handleAppException(AppException ex) {
         return ResponseEntity.status(ex.getErrorCode().getHttpStatusCode())
@@ -59,19 +65,16 @@ public class GlobalExceptionHandler {
         // for a duplicate that did not exist. The column name is the field name the app knows.
         String column = tooLongColumn(cause);
         if (column != null) {
-            return ResponseEntity.badRequest()
-                    .body(ApiResponse.fail(column + ": nội dung quá dài", ErrorCode.BAD_REQUEST.getCode()));
+            return ResponseEntity.badRequest().body(ApiResponse.fail(column + ": nội dung quá dài", FIELD_ERROR));
         }
         String missing = camel(CANNOT_BE_NULL, cause);
         if (missing != null) {
-            return ResponseEntity.badRequest()
-                    .body(ApiResponse.fail(missing + ": không được để trống", ErrorCode.BAD_REQUEST.getCode()));
+            return ResponseEntity.badRequest().body(ApiResponse.fail(missing + ": không được để trống", FIELD_ERROR));
         }
         // Same for a number bigger than its column (a price of 10^15 in a 12-digit column).
         String outOfRange = camel(OUT_OF_RANGE, cause);
         if (outOfRange != null) {
-            return ResponseEntity.badRequest()
-                    .body(ApiResponse.fail(outOfRange + ": giá trị quá lớn", ErrorCode.BAD_REQUEST.getCode()));
+            return ResponseEntity.badRequest().body(ApiResponse.fail(outOfRange + ": giá trị quá lớn", FIELD_ERROR));
         }
         return ResponseEntity.status(ErrorCode.DATA_CONFLICT.getHttpStatusCode())
                 .body(ApiResponse.fail(ErrorCode.DATA_CONFLICT.getMessage(), ErrorCode.DATA_CONFLICT.getCode()));
@@ -155,7 +158,7 @@ public class GlobalExceptionHandler {
                 .findFirst()
                 .map(err -> err.getField() + ": " + err.getDefaultMessage())
                 .orElse("Dữ liệu không hợp lệ");
-        return ResponseEntity.badRequest().body(ApiResponse.fail(msg, 402));
+        return ResponseEntity.badRequest().body(ApiResponse.fail(msg, FIELD_ERROR));
     }
 
     /** A query or path parameter of the wrong type, e.g. an unknown enum value: the caller's mistake, not a 500. */
