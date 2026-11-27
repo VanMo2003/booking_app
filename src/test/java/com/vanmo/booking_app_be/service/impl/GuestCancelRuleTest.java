@@ -48,4 +48,20 @@ class GuestCancelRuleTest {
                         PaymentStatus.UNPAID, com.vanmo.booking_app_be.entity.enums.PaymentMethod.CASH, "VN_PAY"))
                 .doesNotThrowAnyException();
     }
+
+    @Test
+    void markingAPaidBookingPaidAgainKeepsWhenTheMoneyCameIn() {
+        java.time.LocalDateTime first = java.time.LocalDateTime.of(2026, 11, 20, 9, 0);
+        java.time.LocalDateTime now = java.time.LocalDateTime.of(2026, 11, 27, 15, 0);
+
+        org.assertj.core.api.Assertions.assertThat(
+                        BookingServiceImpl.paidAtAfter(PaymentStatus.PAID, PaymentStatus.PAID, first, now))
+                .isEqualTo(first);
+        org.assertj.core.api.Assertions.assertThat(
+                        BookingServiceImpl.paidAtAfter(PaymentStatus.UNPAID, PaymentStatus.PAID, null, now))
+                .isEqualTo(now);
+        org.assertj.core.api.Assertions.assertThat(
+                        BookingServiceImpl.paidAtAfter(PaymentStatus.PAID, PaymentStatus.UNPAID, first, now))
+                .isNull();
+    }
 }

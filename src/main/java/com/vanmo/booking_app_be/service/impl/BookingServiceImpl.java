@@ -378,6 +378,18 @@ public class BookingServiceImpl implements BookingService {
     }
 
     /**
+     * When the money came in, which the collections report (cash basis) reads. Pressing "paid" again on a paid
+     * booking used to move it to today; taking a booking back from PAID left the old time behind.
+     */
+    static java.time.LocalDateTime paidAtAfter(
+            PaymentStatus before, PaymentStatus after, java.time.LocalDateTime paidAt, java.time.LocalDateTime now) {
+        if (after != PaymentStatus.PAID) {
+            return null;
+        }
+        return before == PaymentStatus.PAID && paidAt != null ? paidAt : now;
+    }
+
+    /**
      * {@code PUT /bookings/{id}/payment-method} refuses a paid booking (1019), but the same change through the edit
      * screen went straight in: a VNPay-paid booking could be relabelled cash, which moved it in the payment-channel
      * report. Re-sending the current method is fine.
@@ -489,11 +501,9 @@ public class BookingServiceImpl implements BookingService {
         requireBookingEditor(booking);
         checkGuestPaymentStatus(accessGuard.currentAccount(), booking.getPaymentStatus(), paymentStatus);
 
+        booking.setPaidAt(paidAtAfter(
+                booking.getPaymentStatus(), paymentStatus, booking.getPaidAt(), java.time.LocalDateTime.now()));
         booking.setPaymentStatus(paymentStatus);
-
-        if (paymentStatus == PaymentStatus.PAID) {
-            booking.setPaidAt(java.time.LocalDateTime.now());
-        }
 
         bookingRepository.saveAndFlush(booking);
 
