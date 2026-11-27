@@ -376,6 +376,21 @@ public class BookingServiceImpl implements BookingService {
         return convertToBookingResponse(booking);
     }
 
+    /**
+     * A guest's own cancel button stops where money or the stay itself is involved. A paid booking cancelled by the
+     * guest left the money with the branch and the booking out of every revenue report, with no refund recorded;
+     * from the check-in day on, cancelling dropped a stay the branch may already be hosting. Both go through the
+     * branch, which can still cancel.
+     */
+    static void checkGuestCancel(PaymentStatus paymentStatus, java.time.LocalDate checkin, java.time.LocalDate today) {
+        if (paymentStatus == PaymentStatus.PAID) {
+            throw new IllegalStateException("Đơn đã thanh toán - hãy liên hệ cơ sở để huỷ và hoàn tiền.");
+        }
+        if (checkin != null && !checkin.isAfter(today)) {
+            throw new IllegalStateException("Đã đến ngày nhận phòng - hãy liên hệ cơ sở nếu muốn huỷ.");
+        }
+    }
+
     @Override
     public BookingResponse cancelBooking(Long id) {
         Booking booking =
@@ -397,6 +412,9 @@ public class BookingServiceImpl implements BookingService {
             // told the guest a second time.
             throw invalidBooking("Đơn đã huỷ.");
         } else {
+            if (accessGuard.currentAccount().getRole() == Role.CUSTOMER) {
+                checkGuestCancel(booking.getPaymentStatus(), booking.getCheckinDate(), TourPricing.today());
+            }
             booking.setBookingStatus(BookingStatus.CANCELED);
             booking.setCanceledAt(new Date());
             booking.setCanceledBy(

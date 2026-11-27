@@ -1,0 +1,38 @@
+package com.vanmo.booking_app_be.service.impl;
+
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.Test;
+
+import com.vanmo.booking_app_be.entity.enums.PaymentStatus;
+
+/** What a guest may cancel by themselves; the branch can still cancel any open booking. */
+class GuestCancelRuleTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 11, 27);
+
+    @Test
+    void aPaidBookingIsCancelledThroughTheBranch() {
+        assertThatThrownBy(() -> BookingServiceImpl.checkGuestCancel(PaymentStatus.PAID, TODAY.plusDays(10), TODAY))
+                .hasMessageContaining("hoàn tiền");
+    }
+
+    @Test
+    void fromTheCheckInDayOnTheGuestCannotCancel() {
+        assertThatThrownBy(() -> BookingServiceImpl.checkGuestCancel(PaymentStatus.UNPAID, TODAY, TODAY))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> BookingServiceImpl.checkGuestCancel(PaymentStatus.UNPAID, TODAY.minusDays(2), TODAY))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void anUnpaidBookingBeforeItsDayIsCancelled() {
+        assertThatCode(() -> BookingServiceImpl.checkGuestCancel(PaymentStatus.UNPAID, TODAY.plusDays(1), TODAY))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> BookingServiceImpl.checkGuestCancel(PaymentStatus.PENDING, TODAY.plusDays(3), TODAY))
+                .doesNotThrowAnyException();
+    }
+}

@@ -341,7 +341,8 @@ booking like the branch. Now: every room and service must exist and belong to th
 `MAINTENANCE` is refused (`roomsOf`/`servicesOf`); a guest's booking is always `PENDING` at the server's own price
 (`quote`: each room's price × nights + each service once); the front desk may agree a price and create `PENDING` or
 `CONFIRMED`, nothing else; a guest's `PUT` may change only the note (`changesMoreThanTheNote` - the app only offers
-that screen to the branch team), and confirm/complete are refused to guests (`requireBranchSide`); cancel stays.
+that screen to the branch team), and confirm/complete are refused to guests (`requireBranchSide`); cancel stays, except that a guest cannot cancel a PAID booking (no refund is recorded, and the money left every
+revenue report) or one whose check-in day has come (`checkGuestCancel`, `GuestCancelRuleTest`) - the branch still can.
 A guest's own booking is also capped like a chat booking (`checkGuestStay`: `MAX_NIGHTS` 30, check-in at most
 `MAX_STAY_DAYS_AHEAD` 365 days out, `BookingStayLimitTest`) - an unpaid cash booking has no deadline, so one account
 could otherwise hold a room for years; the front desk is not capped. For the same reason a guest holds at most
