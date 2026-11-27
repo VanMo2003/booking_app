@@ -23,4 +23,10 @@ class CatalogInUseTest {
                 .hasMessageContaining("Chức vụ");
         assertThatCode(() -> PositionServiceImpl.checkUnused(false)).doesNotThrowAnyException();
     }
+
+    @Test
+    void aTourWithOpenOrdersIsNotDeleted() {
+        assertThatThrownBy(() -> TourServiceImpl.checkNoOpenOrders(true)).isInstanceOf(IllegalStateException.class);
+        assertThatCode(() -> TourServiceImpl.checkNoOpenOrders(false)).doesNotThrowAnyException();
+    }
 }

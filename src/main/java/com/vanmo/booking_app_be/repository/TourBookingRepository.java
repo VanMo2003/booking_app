@@ -142,4 +142,7 @@ public interface TourBookingRepository extends JpaRepository<TourBooking, Long> 
     long countByCustomer_IdAndStatus(Long customerId, TourBookingStatus status);
 
     boolean existsByHotel_Id(Long hotelId);
+
+    boolean existsByTour_IdAndStatusIn(
+            Long tourId, java.util.Collection<com.vanmo.booking_app_be.entity.enums.TourBookingStatus> statuses);
 }

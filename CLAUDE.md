@@ -143,7 +143,8 @@ Deleting is guarded with a reason the owner can act on: a branch with any bookin
 instead - bookings are the revenue history), and a chain that still has branches is refused. Rooms and services that were ever on a
 booking are refused the same way (a room goes to MAINTENANCE instead). An employee with payslips is not
 deleted either: payslips cascade with the employee and the profit reports read them. The shared catalog is guarded the same way: a room type still on rooms or a position still held by an employee is
-refused (`CatalogInUseTest`). Both used to reach the
+refused (`CatalogInUseTest`), and so is a tour with PENDING/CONFIRMED orders (switch it off instead - an order keeps
+only the name once `tour_id` is set null). Both used to reach the
 foreign key and answer 409 "duplicate data".
 
 ### Food menu

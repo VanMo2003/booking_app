@@ -66,6 +66,7 @@ public class TourServiceImpl implements TourService {
     private final AccessGuard accessGuard;
     private final CustomerRepository customerRepository;
     private final NotificationService notificationService;
+    private final com.vanmo.booking_app_be.repository.TourBookingRepository tourBookingRepository;
 
     @Override
     public TourResponse create(TourCreateRequest req) {
@@ -249,7 +250,17 @@ public class TourServiceImpl implements TourService {
     public void delete(Long id) {
         Tour tour = findTour(id);
         accessGuard.requireBranchManagerEditor(tour.getHotel().getId());
+        // An open order keeps only the tour's name once the tour is gone (tour_id is SET NULL): the guest's trip lost
+        // its itinerary, photo and package rooms while still waiting to happen.
+        checkNoOpenOrders(tourBookingRepository.existsByTour_IdAndStatusIn(id, TourBookingServiceImpl.OPEN));
         tourRepository.delete(tour);
+    }
+
+    static void checkNoOpenOrders(boolean hasOpenOrders) {
+        if (hasOpenOrders) {
+            throw new IllegalStateException(
+                    "Tour còn đơn đang chờ hoặc đã xác nhận - hãy xử lý các đơn đó, hoặc tắt \"đang bán\" thay vì xoá.");
+        }
     }
 
     @Override
