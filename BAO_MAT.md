@@ -65,12 +65,17 @@ Mọi kiểm tra quyền sở hữu nằm ở `AccessGuard`, gọi từ tầng s
 - Token thiếu hoặc hỏng chỉ là "không hợp lệ" (401), không làm máy chủ lỗi.
 - Lỗi không mong muốn trả về một mã tra cứu, nguyên nhân chỉ ghi vào log - không lộ câu SQL hay đường dẫn máy chủ.
 - Vi phạm ràng buộc dữ liệu trả 409 thay vì 500.
+- Gắn phòng hay dịch vụ trực tiếp vào đơn (`/bookingRooms`, `/bookingServices`) theo đúng luật của đặt phòng:
+  khoá phòng rồi mới kiểm tra trùng lịch, không nhận phòng bảo trì, không sửa đơn đã huỷ/hoàn tất - trước đó
+  đường này đặt trùng được một phòng đã có khách.
+- Phiếu lương đã trả không sửa được số tiền, tháng hay trạng thái; khách không tự huỷ đơn đã thanh toán hay đã tới
+  ngày nhận phòng / khởi hành - các thay đổi đó làm lệch số liệu doanh thu, lợi nhuận của kỳ đã chốt.
 - Nhận hồ sơ khách vãng lai cần **số điện thoại và họ tên** đã khai tại quầy; sai tên trả lời như số không tồn
   tại, nên không dò được số nào đang có trong hệ thống.
 
 ## 6. Kiểm thử
 
-- 386 test đơn vị (`./mvnw test '-Dtest=!BookingAppBeApplicationTests'`) và một test khởi động cả ứng dụng với
+- 400 test đơn vị (`./mvnw test '-Dtest=!BookingAppBeApplicationTests'`) và một test khởi động cả ứng dụng với
   MySQL thật, đều chạy trong GitLab CI.
 - App Flutter: `flutter analyze` và toàn bộ test chạy trên GitHub Actions mỗi lần đẩy code.
 - Bộ Postman (`scripts/run-postman.ps1`) chạy toàn bộ API từ đầu tới cuối, gồm các trường hợp bị từ chối.
