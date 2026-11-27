@@ -104,6 +104,17 @@ public class ApplicationInitConfig {
         };
     }
 
+    /** Branch ratings were never written from the reviews (see {@code FeedbackRepository.refreshHotelRating}). */
+    @Bean
+    ApplicationRunner hotelRatingRepair(com.vanmo.booking_app_be.repository.FeedbackRepository feedbackRepository) {
+        return args -> {
+            int refreshed = feedbackRepository.refreshAllHotelRatings();
+            if (refreshed > 0) {
+                log.info("Recomputed the rating of {} branch(es) from their reviews", refreshed);
+            }
+        };
+    }
+
     /** A password with no look-alike characters (0/O, 1/l/I), so it can be copied from a log by hand. */
     static String randomPassword(SecureRandom random) {
         StringBuilder out = new StringBuilder(GENERATED_LENGTH);

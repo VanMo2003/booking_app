@@ -145,4 +145,28 @@ class FeedbackReplyTest {
         verify(accessGuard, never()).requireBranchManagerEditor(anyLong());
         verify(feedbackRepository, never()).save(any());
     }
+
+    @Test
+    void xoa_danh_gia_tinh_lai_diem_sao_cua_co_so() {
+        Account author = Account.builder()
+                .id("acc-9")
+                .role(com.vanmo.booking_app_be.entity.enums.Role.CUSTOMER)
+                .build();
+        when(accessGuard.currentAccount()).thenReturn(author);
+        when(feedbackRepository.findById(31L)).thenReturn(Optional.of(review(guest(author))));
+
+        service.delete(31L);
+
+        // Hotel.rating was never written from the reviews; every change of a review now recomputes it.
+        verify(feedbackRepository).refreshHotelRating(6L);
+    }
+
+    @Test
+    void tra_loi_khong_doi_diem_sao() {
+        when(feedbackRepository.findById(31L)).thenReturn(Optional.of(review(guest(null))));
+
+        service.reply(31L, FeedbackReplyRequest.builder().reply("Cảm ơn anh.").build());
+
+        verify(feedbackRepository, never()).refreshHotelRating(anyLong());
+    }
 }

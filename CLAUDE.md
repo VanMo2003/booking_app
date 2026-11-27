@@ -546,6 +546,11 @@ never the branch's, which would be a hotel deleting its bad reviews (`FeedbackSe
 `FeedbackAuthorTest`). Both used to be open to any signed-in account: a competitor could rewrite five stars to one,
 which also fires the low-rating alert.
 
+**`Hotel.rating` is the average of the branch's reviews** (one decimal, 0 with none): create, update and delete of a
+review call `FeedbackRepository.refreshHotelRating`, and `ApplicationInitConfig.hotelRatingRepair` recomputes every
+branch with reviews on start. Nothing used to write it - a branch made in the app showed 0 stars forever, and the AI
+search and comparison read it. A reply does not touch it.
+
 `PUT /feedbacks/{id}/reply` writes the answer. The guard is taken from the review's own branch
 (`requireBranchManagerEditor(hotel.getId())`, so owner/manager only - staff and admin refused), never from
 anything the caller passes; a review whose booking has no branch is refused before the guard runs. Sending it

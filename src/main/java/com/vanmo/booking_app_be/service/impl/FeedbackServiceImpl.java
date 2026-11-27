@@ -74,6 +74,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         entity.setBooking(booking);
         entity.setCustomer(customer);
         Feedback saved = feedbackRepository.save(entity);
+        refreshRating(saved);
         alertIfLow(saved, null);
         return feedbackMapper.toResponse(saved);
     }
@@ -89,8 +90,16 @@ public class FeedbackServiceImpl implements FeedbackService {
         Integer before = entity.getRating();
         feedbackMapper.updateEntity(entity, req);
         Feedback saved = feedbackRepository.save(entity);
+        refreshRating(saved);
         alertIfLow(saved, before);
         return feedbackMapper.toResponse(saved);
+    }
+
+    private void refreshRating(Feedback feedback) {
+        if (feedback.getBooking() != null && feedback.getBooking().getHotel() != null) {
+            feedbackRepository.refreshHotelRating(
+                    feedback.getBooking().getHotel().getId());
+        }
     }
 
     /** Tells the owner and the manager about a low review - once, when it first drops to the alert level. */
@@ -192,6 +201,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         // The author, or an admin moderating. Not the branch: a hotel deleting its bad reviews is censorship.
         requireAuthor(entity, true);
         feedbackRepository.delete(entity);
+        refreshRating(entity);
     }
 
     private void requireAuthor(Feedback feedback, boolean adminMayModerate) {
