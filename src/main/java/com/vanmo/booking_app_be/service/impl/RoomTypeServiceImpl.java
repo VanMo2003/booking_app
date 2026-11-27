@@ -26,6 +26,7 @@ public class RoomTypeServiceImpl implements RoomTypeService {
 
     private final RoomTypeRepository roomTypeRepository;
     private final RoomTypeMapper roomTypeMapper;
+    private final com.vanmo.booking_app_be.repository.RoomRepository roomRepository;
 
     @Override
     public RoomTypeResponse create(RoomTypeCreateRequest req) {
@@ -66,6 +67,16 @@ public class RoomTypeServiceImpl implements RoomTypeService {
         RoomType entity = roomTypeRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("RoomType not found id=" + id));
+        // Shared by every hotel: a type still on someone's rooms reached the foreign key and came back as 409
+        // "duplicate data", which told the admin nothing.
+        checkUnused(roomRepository.existsByRoomType_Id(id));
         roomTypeRepository.delete(entity);
+    }
+
+    static void checkUnused(boolean usedByRooms) {
+        if (usedByRooms) {
+            throw new IllegalStateException(
+                    "Loại phòng này đang được dùng cho phòng của một số cơ sở - đổi loại của các phòng đó trước khi xoá.");
+        }
     }
 }

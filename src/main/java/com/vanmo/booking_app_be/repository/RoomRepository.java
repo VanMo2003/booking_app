@@ -25,6 +25,8 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     @Query("select r from Room r where r.id in :ids order by r.id")
     List<Room> lockForBooking(@Param("ids") java.util.Collection<Long> ids);
 
+    boolean existsByRoomType_Id(Long roomTypeId);
+
     boolean existsByHotelAndRoomNumber(Hotel hotel, @NotNull String roomNumber);
 
     Page<Room> findByHotelId(Long hotelId, Pageable pageable);

@@ -25,6 +25,7 @@ public class PositionServiceImpl implements PositionService {
 
     private final PositionRepository positionRepository;
     private final PositionMapper positionMapper;
+    private final com.vanmo.booking_app_be.repository.EmployeeRepository employeeRepository;
 
     @Override
     public PositionResponse create(PositionCreateRequest req) {
@@ -67,6 +68,15 @@ public class PositionServiceImpl implements PositionService {
         Position entity = positionRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Position not found id=" + id));
+        // Shared by every hotel: a position some employee still holds reached the foreign key (409 "duplicate data").
+        checkUnused(employeeRepository.existsByPosition_Id(id));
         positionRepository.delete(entity);
+    }
+
+    static void checkUnused(boolean heldByEmployees) {
+        if (heldByEmployees) {
+            throw new IllegalStateException(
+                    "Chức vụ này đang được gán cho nhân viên - đổi chức vụ của họ trước khi xoá.");
+        }
     }
 }
