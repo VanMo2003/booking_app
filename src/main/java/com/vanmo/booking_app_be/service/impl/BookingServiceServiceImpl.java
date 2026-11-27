@@ -36,6 +36,9 @@ public class BookingServiceServiceImpl implements BookingServiceService {
         // Re-fetch the real Booking rather than trusting req.getBooking() - a client
         // calling this endpoint typically only sends {"booking": {"id": X}}, so any
         // other field (including .hotel) on that partial object is null.
+        if (req.getBooking() == null || req.getBooking().getId() == null) {
+            throw new IllegalArgumentException("Thiếu đơn đặt phòng.");
+        }
         var booking = bookingRepository
                 .findById(req.getBooking().getId())
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -52,9 +55,23 @@ public class BookingServiceServiceImpl implements BookingServiceService {
         requireSameBranch(
                 booking.getHotel().getId(),
                 item.getHotel() == null ? null : item.getHotel().getId());
+        // A finished booking's service lines are what the room revenue is worked out against (total minus services):
+        // adding one afterwards moved money between the room and service reports of a closed period.
+        BookingRoomServiceImpl.requireOpen(booking.getBookingStatus());
         req.setService(item);
+        fillDefaults(req, item.getUnitPrice());
         BookingService entity = createBookingService(req);
         return bookingServiceMapper.toResponse(entity);
+    }
+
+    /** Left out, the quantity is one and the total is the service's own price for it (a null total was stored). */
+    static void fillDefaults(BookingServiceCreateRequest req, java.math.BigDecimal unitPrice) {
+        if (req.getQuantity() == null) {
+            req.setQuantity(1L);
+        }
+        if (req.getTotal() == null && unitPrice != null) {
+            req.setTotal(unitPrice.multiply(java.math.BigDecimal.valueOf(req.getQuantity())));
+        }
     }
 
     public BookingService createBookingService(BookingServiceCreateRequest req) {

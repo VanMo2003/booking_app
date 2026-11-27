@@ -141,7 +141,8 @@ Three levels, each tied to an `Account` by role:
 Deleting is guarded with a reason the owner can act on: a branch with any booking is refused ("tạm ngừng" it
 instead - bookings are the revenue history), and a chain that still has branches is refused. Rooms and services that were ever on a
 booking are refused the same way (a room goes to MAINTENANCE instead). An employee with payslips is not
-deleted either: payslips cascade with the employee and the profit reports read them. Both used to reach the
+deleted either: payslips cascade with the employee and the profit reports read them. The shared catalog is guarded the same way: a room type still on rooms or a position still held by an employee is
+refused (`CatalogInUseTest`). Both used to reach the
 foreign key and answer 409 "duplicate data".
 
 ### Food menu
@@ -422,7 +423,7 @@ login) go through `AccessGuard.requireBranchEditor` / `requireBranchManagerEdito
 are the same: admins read them but can't create, edit, confirm, cancel, complete, pay or delete
 them. The direct `POST /bookingRooms` / `/bookingServices` also require the room or service to belong to the
 booking's branch (`requireSameBranch`, `BookingLineBranchTest`) - the guard used to look only at the booking, so a
-branch could block another branch's room on its calendar. The same goes for payslips (`/payrolls` writes),
+branch could block another branch's room on its calendar. They also apply the booking's own rules now (`checkRoomFits`, `DirectBookingRoomRulesTest`): no line on a cancelled or completed booking, no room under maintenance, and the room is locked and checked against the other bookings' nights like `POST /bookings`; a service line sent without quantity/total gets 1 and the service's price. The same goes for payslips (`/payrolls` writes),
 editing staff (`PUT`/`DELETE /employees/{id}`), the branch itself (`PUT /hotels/{id}`, its images), hotel images,
 deleting room images and room-amenity links, and monthly targets (`POST /reports/targets`): they used
 `requireBranchManagerOrAbove`/`StaffOrAbove`, which let admin through, and now take the editor variants (folder 08
