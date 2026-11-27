@@ -215,7 +215,7 @@ guest with `MAX_OPEN_ORDERS` (5) `PENDING` orders is refused (`checkOpenOrders`,
 orders hold seats, so one account could fill every departure. Errors
 are `TOUR_BOOKING_INVALID` (1020) with a Vietnamese message, because the same text is fed back to the
 model. Confirm/complete/cancel: branch team via `requireBranchEditor` (admin read-only); the guest may
-cancel their own open order; a hotel-side cancel needs a reason. Notifications go through
+cancel their own open order until the tour day (`TourBookingServiceImpl.checkGuestCancel`, `TourGuestCancelTest`); a hotel-side cancel needs a reason. Notifications go through
 `NotificationService.notifyAccounts(accessGuard.branchTeam(hotel), …)` - owner, manager and staff,
 the same list the chat fan-out uses - or to the guest's account, with deep link
 `AppLinks.tourBooking(id)`.

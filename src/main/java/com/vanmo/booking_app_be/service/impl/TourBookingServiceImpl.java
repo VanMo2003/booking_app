@@ -361,6 +361,9 @@ public class TourBookingServiceImpl implements TourBookingService {
         if (!OPEN.contains(booking.getStatus())) {
             throw invalid("Đơn tour đã hoàn tất hoặc đã huỷ.");
         }
+        if (byGuest) {
+            checkGuestCancel(booking.getTourDate(), TourPricing.today());
+        }
         String why = trimmed(reason, 255);
         if (!byGuest && why == null) {
             throw invalid("Hãy nhập lý do huỷ để báo cho khách.");
@@ -562,6 +565,13 @@ public class TourBookingServiceImpl implements TourBookingService {
         response.setRooms(
                 roomsOf(booking).stream().map(TourServiceImpl::roomResponse).toList());
         return response;
+    }
+
+    /** From the tour day on the group may already be out: the guest cancels through the branch, as for rooms. */
+    static void checkGuestCancel(LocalDate tourDate, LocalDate today) {
+        if (tourDate != null && !tourDate.isAfter(today)) {
+            throw invalid("Đã đến ngày khởi hành - hãy liên hệ cơ sở nếu muốn huỷ.");
+        }
     }
 
     private static AppException invalid(String message) {
