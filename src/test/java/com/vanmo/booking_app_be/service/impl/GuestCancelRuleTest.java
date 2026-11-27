@@ -35,4 +35,17 @@ class GuestCancelRuleTest {
         assertThatCode(() -> BookingServiceImpl.checkGuestCancel(PaymentStatus.PENDING, TODAY.plusDays(3), TODAY))
                 .doesNotThrowAnyException();
     }
+
+    @Test
+    void aPaidBookingKeepsItsPaymentMethodInTheEditScreenToo() {
+        assertThatThrownBy(() -> BookingServiceImpl.checkPaidMethodKept(
+                        PaymentStatus.PAID, com.vanmo.booking_app_be.entity.enums.PaymentMethod.VN_PAY, "CASH"))
+                .isInstanceOf(com.vanmo.booking_app_be.exception.AppException.class);
+        assertThatCode(() -> BookingServiceImpl.checkPaidMethodKept(
+                        PaymentStatus.PAID, com.vanmo.booking_app_be.entity.enums.PaymentMethod.VN_PAY, "VN_PAY"))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> BookingServiceImpl.checkPaidMethodKept(
+                        PaymentStatus.UNPAID, com.vanmo.booking_app_be.entity.enums.PaymentMethod.CASH, "VN_PAY"))
+                .doesNotThrowAnyException();
+    }
 }

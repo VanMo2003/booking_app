@@ -815,7 +815,8 @@ The payment state is tied to the method by `BookingServiceImpl.applyPaymentMetho
 Create, `PUT /bookings/{id}/payment-method` (the booking's customer or the branch team, admin refused;
 `PAYMENT_METHOD_LOCKED` 1019 once paid, completed or cancelled; re-sending the current method is a
 no-op so a running VNPay window is not restarted) and a method change through `PUT /bookings/{id}`
-all go through it - never set `paymentMethod` alone. A successful VNPay callback uses
+all go through it - never set `paymentMethod` alone. `PUT /bookings/{id}` refuses a different method on a PAID booking with the same 1019
+(`checkPaidMethodKept`) - the edit screen used to relabel a VNPay-paid booking as cash. A successful VNPay callback uses
 `markPaidByVnPay`, which also stamps the method back to `VN_PAY`, because a guest can switch to cash
 after opening the VNPay page and still finish paying there.
 

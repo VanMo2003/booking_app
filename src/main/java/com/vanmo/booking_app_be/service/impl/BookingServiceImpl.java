@@ -257,6 +257,7 @@ public class BookingServiceImpl implements BookingService {
             throw invalidBooking("Đơn đã " + (entity.getBookingStatus() == BookingStatus.CANCELED ? "huỷ" : "hoàn tất")
                     + " - chỉ sửa được ghi chú.");
         }
+        checkPaidMethodKept(entity.getPaymentStatus(), entity.getPaymentMethod(), req.getPaymentMethod());
         applyStayChange(entity, req);
         PaymentMethod previousMethod = entity.getPaymentMethod();
         bookingMapper.updateEntity(entity, req);
@@ -374,6 +375,21 @@ public class BookingServiceImpl implements BookingService {
                         booking.getId(), booking.getHotel().getName()));
 
         return convertToBookingResponse(booking);
+    }
+
+    /**
+     * {@code PUT /bookings/{id}/payment-method} refuses a paid booking (1019), but the same change through the edit
+     * screen went straight in: a VNPay-paid booking could be relabelled cash, which moved it in the payment-channel
+     * report. Re-sending the current method is fine.
+     */
+    static void checkPaidMethodKept(PaymentStatus status, PaymentMethod current, String requested) {
+        if (status == PaymentStatus.PAID
+                && requested != null
+                && !requested.isBlank()
+                && (current == null || !current.name().equalsIgnoreCase(requested.strip()))) {
+            throw new AppException(
+                    ErrorCode.PAYMENT_METHOD_LOCKED, "Đơn đã thanh toán nên không đổi được phương thức thanh toán.");
+        }
     }
 
     /**
