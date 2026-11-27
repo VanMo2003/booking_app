@@ -67,6 +67,9 @@ public class HotelServiceImpl implements HotelService {
         if (account.getRole() != Role.HOTEL_MANAGER) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Tài khoản được giao phải là tài khoản quản lý cơ sở.");
         }
+        // A manager account carries no owner, so any owner could hand a branch to another chain's manager - who then
+        // got that chain's bookings, chats and notifications too.
+        checkManagerFree(hotelRepository.existsByAccount_IdAndHotelChain_IdNot(account.getId(), req.getHotelChainId()));
 
         HotelChain hotelChain = hotelChainRepository
                 .findById(req.getHotelChainId())
@@ -232,6 +235,14 @@ public class HotelServiceImpl implements HotelService {
                 .map(hotel -> toResponseFullHasStatus(
                         hotel, hasFreeRoom(roomRepository.findAllByHotel_Id(hotel.getId()), bookedRoomIds)))
                 .toList();
+    }
+
+    static void checkManagerFree(boolean managesAnotherChain) {
+        if (managesAnotherChain) {
+            throw new AppException(
+                    ErrorCode.BAD_REQUEST,
+                    "Quản lý này đang điều hành cơ sở của chuỗi khác - hãy chọn quản lý của chuỗi mình.");
+        }
     }
 
     /**

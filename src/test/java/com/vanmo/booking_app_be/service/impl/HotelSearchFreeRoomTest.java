@@ -34,4 +34,12 @@ class HotelSearchFreeRoomTest {
         assertThat(HotelServiceImpl.hasFreeRoom(rooms, Set.of(1L))).isTrue();
         assertThat(HotelServiceImpl.hasFreeRoom(List.of(), Set.of())).isFalse();
     }
+
+    @Test
+    void aManagerOfAnotherChainIsNotGivenTheBranch() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> HotelServiceImpl.checkManagerFree(true))
+                .isInstanceOf(com.vanmo.booking_app_be.exception.AppException.class);
+        org.assertj.core.api.Assertions.assertThatCode(() -> HotelServiceImpl.checkManagerFree(false))
+                .doesNotThrowAnyException();
+    }
 }

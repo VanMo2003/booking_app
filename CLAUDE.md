@@ -126,7 +126,8 @@ Three levels, each tied to an `Account` by role:
    contact details and the admin's review state (see *Owner registration and admin review*).
 2. **`Hotel`** ("cơ sở"/branch — the entity keeps its original name; it is NOT the chain) —
    `@ManyToOne` to `HotelChain`, plus `Hotel.account` is the branch's `HOTEL_MANAGER`
-   (`@ManyToOne`, not unique — one manager can run several `Hotel` rows). `Room`, `Amenity`,
+   (`@ManyToOne`, not unique — one manager can run several `Hotel` rows, all of one chain: a manager already running
+   another chain's branch is refused at branch creation, `HotelServiceImpl.checkManagerFree`). `Room`, `Amenity`,
    `Service`, `HotelImage`, `Employee`, and `Booking` all hang off `Hotel` exactly as before this
    hierarchy was added — none of those FK names or the `/hotels`, `/rooms?hotelId=` etc. REST
    contracts changed. `Dish` (the branch's food menu, see *Food menu*) and `Tour` (see *Tours*)
