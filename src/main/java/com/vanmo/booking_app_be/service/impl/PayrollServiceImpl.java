@@ -46,6 +46,7 @@ public class PayrollServiceImpl implements PayrollService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payroll not found id=" + id));
         accessGuard.requireBranchManagerEditor(entity.getEmployee().getHotel().getId());
+        checkPaidSlipUnchanged(entity, req);
         if (req.getMonth() != null) {
             requireOneSlipPerMonth(entity.getEmployee().getId(), req.getMonth(), entity.getId());
         }
@@ -90,6 +91,25 @@ public class PayrollServiceImpl implements PayrollService {
         java.time.YearMonth ym = java.time.YearMonth.from(month);
         if (payrollRepository.existsInMonth(employeeId, ym.atDay(1), ym.atEndOfMonth(), exceptId)) {
             throw new IllegalArgumentException("Nhân viên này đã có phiếu lương tháng " + ym + ".");
+        }
+    }
+
+    /**
+     * A paid payslip is money already handed over and a cost the profit reports have counted: changing its amount or
+     * month afterwards rewrote a closed month's profit. Re-sending the same values is still fine.
+     */
+    static void checkPaidSlipUnchanged(Payroll slip, PayrollUpdateRequest req) {
+        if (slip.getStatus() != com.vanmo.booking_app_be.entity.enums.PayrollStatus.PAID) {
+            return;
+        }
+        boolean changes = (req.getMonth() != null && !req.getMonth().equals(slip.getMonth()))
+                || (req.getTotalSalary() != null
+                        && (slip.getTotalSalary() == null
+                                || req.getTotalSalary().compareTo(slip.getTotalSalary()) != 0))
+                || (req.getStatus() != null
+                        && !"PAID".equalsIgnoreCase(req.getStatus().strip()));
+        if (changes) {
+            throw new IllegalStateException("Phiếu lương đã trả nên không sửa được số tiền, tháng hay trạng thái.");
         }
     }
 }
