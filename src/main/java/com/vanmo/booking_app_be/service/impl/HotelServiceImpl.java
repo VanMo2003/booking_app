@@ -135,9 +135,11 @@ public class HotelServiceImpl implements HotelService {
         boolean hasDateFilter = (checkinDate != null && checkoutDate != null);
 
         if (hasDateFilter) {
+            // Same rule as the search: checkout on or before checkin booked nothing, so every room read as free.
+            RoomServiceImpl.requireStay(checkinDate, checkoutDate);
             bookedRoomIds = bookingRoomRepository.findBookedRoomIds(checkinDate, checkoutDate);
         } else if (checkinDate != null || checkoutDate != null) {
-            throw new IllegalArgumentException("checkinDate và checkoutDate phải đi cùng nhau");
+            throw new IllegalArgumentException("Cần chọn cả ngày nhận phòng và ngày trả phòng.");
         }
 
         List<Long> finalBookedRoomIds = bookedRoomIds;
@@ -223,17 +225,23 @@ public class HotelServiceImpl implements HotelService {
     public List<ListHotelResponse> searchByDate(LocalDate checkinDate, LocalDate checkoutDate) {
         RoomServiceImpl.requireStay(checkinDate, checkoutDate);
         List<Hotel> hotels = hotelRepository.findAll();
-        List<Long> bookedRoomIds = bookingRoomRepository.findBookedRoomIds(checkinDate, checkoutDate);
+        java.util.Set<Long> bookedRoomIds =
+                new java.util.HashSet<>(bookingRoomRepository.findBookedRoomIds(checkinDate, checkoutDate));
 
         return hotels.stream()
-                .map(hotel -> {
-                    List<Room> rooms = roomRepository.findAllByHotel_Id(hotel.getId());
-
-                    boolean hasAvailableRoom = rooms.stream().anyMatch(room -> !bookedRoomIds.contains(room.getId()));
-
-                    return toResponseFullHasStatus(hotel, hasAvailableRoom);
-                })
+                .map(hotel -> toResponseFullHasStatus(
+                        hotel, hasFreeRoom(roomRepository.findAllByHotel_Id(hotel.getId()), bookedRoomIds)))
                 .toList();
+    }
+
+    /**
+     * A room under maintenance is not free either - the hotel page and booking already refuse it, so a branch whose
+     * only unbooked rooms were in maintenance was listed as AVAILABLE and every booking attempt then failed.
+     */
+    static boolean hasFreeRoom(List<Room> rooms, java.util.Set<Long> bookedRoomIds) {
+        return rooms.stream()
+                .anyMatch(room -> room.getStatus() != com.vanmo.booking_app_be.entity.enums.RoomStatus.MAINTENANCE
+                        && !bookedRoomIds.contains(room.getId()));
     }
 
     private ListHotelResponse toResponseFull(Hotel hotel) {
