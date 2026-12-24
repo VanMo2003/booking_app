@@ -197,14 +197,15 @@ INSERT INTO tour_rooms (id, tour_id, room_id) VALUES
 -- ---------------------------------------------------------------------------
 INSERT INTO vouchers
   (id, code, title, description, discount_type, value, max_discount, min_order_amount,
-   starts_at, ends_at, usage_limit, used_count, active, hotel_chain_id, hotel_id, on_create)
+   starts_at, ends_at, usage_limit, used_count, per_customer_limit, active, hotel_chain_id, hotel_id,
+   on_create)
 VALUES
   (900, 'MOMONG10', 'Giảm 10% toàn chuỗi', 'Áp dụng cho đơn tour từ 500.000 đ.',
    'PERCENT', 10, 300000, 500000, DATE_SUB(CURDATE(), INTERVAL 7 DAY), DATE_ADD(CURDATE(), INTERVAL 30 DAY),
-   100, 0, 1, 900, NULL, NOW(6)),
+   100, 0, 1, 1, 900, NULL, NOW(6)),
   (901, 'HOANKIEM50K', 'Giảm 50.000 đ tại Hoàn Kiếm', NULL,
    'AMOUNT', 50000, NULL, 400000, DATE_SUB(CURDATE(), INTERVAL 3 DAY), DATE_ADD(CURDATE(), INTERVAL 14 DAY),
-   50, 0, 1, 900, 900, NOW(6));
+   50, 0, 1, 1, 900, 900, NOW(6));
 
 -- ---------------------------------------------------------------------------
 -- 12. Nhân viên và khách
