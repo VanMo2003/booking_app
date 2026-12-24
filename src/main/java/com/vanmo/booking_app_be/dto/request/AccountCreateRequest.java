@@ -21,7 +21,9 @@ public class AccountCreateRequest {
     String password;
 
     @NotNull
+    @Builder.Default
     String role = CUSTOMER.name();
 
+    @Builder.Default
     boolean status = true;
 }

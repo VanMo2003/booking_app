@@ -10,7 +10,9 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
     ports:
-      - "3306:3306"
+      # Chi de ket noi tu ngoai (Workbench...). May da co MySQL rieng tren 3306 thi
+      # dat DB_PORT=3307 trong .env de khong tranh cong.
+      - "${DB_PORT:-3306}:3306"
     volumes:
       - booking-db-data:/var/lib/mysql
     healthcheck:
@@ -30,19 +32,49 @@ services:
         condition: service_healthy
     ports:
       - "80:8080"
+    # Cùng endpoint readiness với Kubernetes: "healthy" nghĩa là nối được database, không chỉ là
+    # tiến trình còn chạy. Image alpine có sẵn wget của busybox, không cần cài curl.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/booking-app/api/v1/actuator/health/readiness | grep -q UP"]
+      interval: 15s
+      timeout: 6s
+      start_period: 120s
+      retries: 3
     environment:
       PORT: ${PORT:-8080}
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:mysql://booking-db:3306/booking_app_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh}
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-booking_user}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-booking_password}
       SPRING_JPA_HIBERNATE_DDL_AUTO: ${SPRING_JPA_HIBERNATE_DDL_AUTO:-update}
-      JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:-6lhXE9HRxzm7EyIVWdl0XPx9eoGdgXm8VNfpaBQ1dUDpZF6NcF8z4fDAO15JFAdF}
+      # Bắt buộc, không có giá trị mặc định. Khoá mặc định cũ nằm ngay trong file này, tức ai đọc được repo
+      # cũng ký được token cho mọi tài khoản. Thiếu biến thì compose dừng với thông báo dưới đây.
+      JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Dat JWT_SIGNER_KEY (it nhat 64 ky tu) trong .env hoac .env.docker}
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-KUHZ6TQJ}
       VNPAY_SECRET_KEY: ${VNPAY_SECRET_KEY:-K20SB7Q7577Q70YWF5I512BL3IX95TP4}
       VNPAY_URL: ${VNPAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
       VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://localhost/booking-app/api/v1/payment/vn-pay-callback}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost/booking-app/api/v1}
+      # Ví dụ: đặt file vào ./secrets/firebase-service-account.json rồi FIREBASE_CREDENTIALS=/app/secrets/firebase-service-account.json
+      FIREBASE_CREDENTIALS: ${FIREBASE_CREDENTIALS:-}
+      # AI: có GEMINI_API_KEY là dùng Gemini (gói miễn phí); xem README mục "Tích hợp AI".
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_ASSISTANT_MODEL: ${AI_ASSISTANT_MODEL:-}
+      AI_FAST_MODEL: ${AI_FAST_MODEL:-}
+      AI_AUTO_REPLY_DELAY_SECONDS: ${AI_AUTO_REPLY_DELAY_SECONDS:-90}
     volumes:
       - ./uploads:/app/uploads
+      - ./secrets:/app/secrets:ro
 
 volumes:
   booking-db-data:

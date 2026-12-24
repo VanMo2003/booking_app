@@ -5,6 +5,7 @@ import java.time.LocalDate;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import org.hibernate.validator.constraints.Length;
 
@@ -20,7 +21,10 @@ import lombok.experimental.FieldDefaults;
 public class EmployeeCreateRequest {
     String username;
     String password;
+
+    @jakarta.validation.constraints.Pattern(regexp = ImagePath.PATTERN, message = ImagePath.MESSAGE)
     String pathImage;
+
     Long hotelId;
     String fullName;
 
@@ -32,6 +36,9 @@ public class EmployeeCreateRequest {
     String gender;
     LocalDate dateOfBirth;
     String hometown;
+
+    @PositiveOrZero
     BigDecimal salary;
+
     Long positionId;
 }

@@ -12,12 +12,17 @@ import org.springframework.stereotype.Service;
 
 import com.vanmo.booking_app_be.config.VNPayConfig;
 import com.vanmo.booking_app_be.dto.response.PaymentResponse;
+import com.vanmo.booking_app_be.entity.Account;
 import com.vanmo.booking_app_be.entity.Booking;
 import com.vanmo.booking_app_be.entity.enums.BookingStatus;
 import com.vanmo.booking_app_be.entity.enums.PaymentMethod;
 import com.vanmo.booking_app_be.entity.enums.PaymentStatus;
+import com.vanmo.booking_app_be.entity.enums.Role;
+import com.vanmo.booking_app_be.exception.AppException;
+import com.vanmo.booking_app_be.exception.ErrorCode;
 import com.vanmo.booking_app_be.exception.ResourceNotFoundException;
 import com.vanmo.booking_app_be.repository.BookingRepository;
+import com.vanmo.booking_app_be.security.AccessGuard;
 import com.vanmo.booking_app_be.service.PaymentService;
 import com.vanmo.booking_app_be.utils.VNPayUtil;
 
@@ -29,8 +34,27 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PaymentServiceImpl implements PaymentService {
+    /** Whole đồng, as VNPay takes it (times 100 on the wire). A missing total cannot be paid online. */
+    public static long payableVnd(java.math.BigDecimal total) {
+        if (total == null || total.signum() <= 0) {
+            throw new IllegalStateException("Đơn chưa có tổng tiền hợp lệ nên chưa thanh toán online được.");
+        }
+        return total.setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
+    }
+
+    /** A guest pays only their own booking; anyone else falls through to the branch-editor check. */
+    static boolean mayPayFor(Account caller, Booking booking) {
+        if (caller.getRole() != Role.CUSTOMER) {
+            return false;
+        }
+        Account owner =
+                booking.getCustomer() == null ? null : booking.getCustomer().getAccount();
+        return owner != null && owner.getId().equals(caller.getId());
+    }
+
     VNPayConfig vnPayConfig;
     BookingRepository bookingRepository;
+    AccessGuard accessGuard;
 
     @Override
     public PaymentResponse createVnPayPayment(
@@ -39,20 +63,30 @@ public class PaymentServiceImpl implements PaymentService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found id=" + bookingId));
 
+        // Anyone signed in used to be able to call this for any booking id: it reopens a FAILED payment and pushes
+        // the 15-minute deadline forward, so a stranger could keep someone else's unpaid booking from expiring.
+        Account caller = accessGuard.currentAccount();
+        if (!mayPayFor(caller, booking)) {
+            if (caller.getRole() == Role.CUSTOMER) {
+                throw new AppException(ErrorCode.UN_AUTHORIZED, "Bạn chỉ thanh toán được đơn của chính mình.");
+            }
+            accessGuard.requireBranchEditor(booking.getHotel().getId());
+        }
+
         if (booking.getPaymentMethod() != PaymentMethod.VN_PAY) {
-            throw new IllegalStateException("Booking does not use VN_PAY");
+            throw new IllegalStateException("Đơn này không chọn thanh toán VNPay.");
         }
 
         if (booking.getPaymentStatus() == PaymentStatus.PAID) {
-            throw new IllegalStateException("Booking already paid");
+            throw new IllegalStateException("Đơn đã được thanh toán.");
         }
 
         if (booking.getBookingStatus() == BookingStatus.CANCELED) {
-            throw new IllegalStateException("Booking is cancelled");
+            throw new IllegalStateException("Đơn đã huỷ, không thanh toán được.");
         }
 
         if (booking.getBookingStatus() == BookingStatus.COMPLETED) {
-            throw new IllegalStateException("Booking is completed");
+            throw new IllegalStateException("Đơn đã hoàn tất, không thanh toán được.");
         }
 
         if (booking.getPaymentStatus() == PaymentStatus.FAILED
@@ -81,7 +115,9 @@ public class PaymentServiceImpl implements PaymentService {
         String txnRef = bookingId + "_" + VNPayUtil.getRandomNumber(8);
         vnpParamsMap.put("vnp_TxnRef", txnRef);
 
-        vnpParamsMap.put("vnp_Amount", String.valueOf(amount * 100L));
+        // The booking's own total, never the caller's "amount": a client asking for amount=1000 used to get a
+        // VNPay page for 1 000 đ, pay it, and have the booking marked PAID by the callback.
+        vnpParamsMap.put("vnp_Amount", String.valueOf(payableVnd(booking.getTotalAmount()) * 100L));
         vnpParamsMap.put("vnp_OrderInfo", "Thanh toan booking " + bookingId);
 
         if (bankCode != null && !bankCode.isEmpty()) vnpParamsMap.put("vnp_BankCode", bankCode);

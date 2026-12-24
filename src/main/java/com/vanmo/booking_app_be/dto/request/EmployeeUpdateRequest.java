@@ -5,6 +5,7 @@ import java.time.LocalDate;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import org.hibernate.validator.constraints.Length;
 
@@ -18,7 +19,9 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class EmployeeUpdateRequest {
+    @jakarta.validation.constraints.Pattern(regexp = ImagePath.PATTERN, message = ImagePath.MESSAGE)
     String pathImage;
+
     String fullName;
 
     @Pattern(regexp = "0\\d{9}")
@@ -29,6 +32,9 @@ public class EmployeeUpdateRequest {
     String gender;
     LocalDate dateOfBirth;
     String hometown;
+
+    @PositiveOrZero
     BigDecimal salary;
+
     Long positionId;
 }

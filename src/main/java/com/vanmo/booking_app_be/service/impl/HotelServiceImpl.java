@@ -51,6 +51,8 @@ public class HotelServiceImpl implements HotelService {
     private final AmenityMapper amenityMapper;
     private final FileStorageService fileStorageService;
     private final HotelImageRepository hotelImageRepository;
+    private final com.vanmo.booking_app_be.repository.BookingRepository bookingRepository;
+    private final com.vanmo.booking_app_be.repository.TourBookingRepository tourBookingRepository;
     private final BookingRoomRepository bookingRoomRepository;
     private final AccessGuard accessGuard;
 
@@ -63,8 +65,11 @@ public class HotelServiceImpl implements HotelService {
                 .findById(req.getAccountId())
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found id=" + req.getAccountId()));
         if (account.getRole() != Role.HOTEL_MANAGER) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Account must have role HOTEL_MANAGER");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tài khoản được giao phải là tài khoản quản lý cơ sở.");
         }
+        // A manager account carries no owner, so any owner could hand a branch to another chain's manager - who then
+        // got that chain's bookings, chats and notifications too.
+        checkManagerFree(hotelRepository.existsByAccount_IdAndHotelChain_IdNot(account.getId(), req.getHotelChainId()));
 
         HotelChain hotelChain = hotelChainRepository
                 .findById(req.getHotelChainId())
@@ -103,7 +108,7 @@ public class HotelServiceImpl implements HotelService {
 
     @Override
     public ListHotelResponse update(Long id, HotelUpdateRequest req) {
-        Hotel hotel = accessGuard.requireBranchManagerOrAbove(id);
+        Hotel hotel = accessGuard.requireBranchManagerEditor(id);
         hotelMapper.updateEntity(hotel, req);
         return hotelMapper.toResponse(hotelRepository.save(hotel));
     }
@@ -133,9 +138,11 @@ public class HotelServiceImpl implements HotelService {
         boolean hasDateFilter = (checkinDate != null && checkoutDate != null);
 
         if (hasDateFilter) {
+            // Same rule as the search: checkout on or before checkin booked nothing, so every room read as free.
+            RoomServiceImpl.requireStay(checkinDate, checkoutDate);
             bookedRoomIds = bookingRoomRepository.findBookedRoomIds(checkinDate, checkoutDate);
         } else if (checkinDate != null || checkoutDate != null) {
-            throw new IllegalArgumentException("checkinDate và checkoutDate phải đi cùng nhau");
+            throw new IllegalArgumentException("Cần chọn cả ngày nhận phòng và ngày trả phòng.");
         }
 
         List<Long> finalBookedRoomIds = bookedRoomIds;
@@ -174,7 +181,7 @@ public class HotelServiceImpl implements HotelService {
 
     @Override
     public PageResponse<ListHotelResponse> getAll(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("onCreate"));
+        Pageable pageable = Paging.of(page, size, Sort.by("onCreate"));
         Page<ListHotelResponse> data = hotelRepository.findAll(pageable).map(this::toResponseFull);
         return PageResponse.from(data);
     }
@@ -187,7 +194,7 @@ public class HotelServiceImpl implements HotelService {
 
     @Override
     public List<String> uploadImages(Long hotelId, List<MultipartFile> files) {
-        Hotel hotel = accessGuard.requireBranchManagerOrAbove(hotelId);
+        Hotel hotel = accessGuard.requireBranchManagerEditor(hotelId);
 
         List<String> urls =
                 files.stream().map(fileStorageService::uploadHotelImage).toList();
@@ -207,23 +214,45 @@ public class HotelServiceImpl implements HotelService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel not found with id=" + id));
         accessGuard.requireChainOwner(hotel.getHotelChain().getId());
+        // Bookings are the revenue history and are not deleted with the branch; the database refused it and the
+        // owner read "duplicate data". Pausing the branch keeps its history and stops new bookings.
+        // Tour orders cascade with the branch, so they count too: their tourAmount is the tour revenue.
+        if (bookingRepository.existsByHotel_Id(id) || tourBookingRepository.existsByHotel_Id(id)) {
+            throw new IllegalArgumentException(
+                    "Cơ sở đã có đơn đặt nên không xoá được - hãy tạm ngừng cơ sở để không nhận đơn mới.");
+        }
         hotelRepository.delete(hotel);
     }
 
     @Override
     public List<ListHotelResponse> searchByDate(LocalDate checkinDate, LocalDate checkoutDate) {
+        RoomServiceImpl.requireStay(checkinDate, checkoutDate);
         List<Hotel> hotels = hotelRepository.findAll();
-        List<Long> bookedRoomIds = bookingRoomRepository.findBookedRoomIds(checkinDate, checkoutDate);
+        java.util.Set<Long> bookedRoomIds =
+                new java.util.HashSet<>(bookingRoomRepository.findBookedRoomIds(checkinDate, checkoutDate));
 
         return hotels.stream()
-                .map(hotel -> {
-                    List<Room> rooms = roomRepository.findAllByHotel_Id(hotel.getId());
-
-                    boolean hasAvailableRoom = rooms.stream().anyMatch(room -> !bookedRoomIds.contains(room.getId()));
-
-                    return toResponseFullHasStatus(hotel, hasAvailableRoom);
-                })
+                .map(hotel -> toResponseFullHasStatus(
+                        hotel, hasFreeRoom(roomRepository.findAllByHotel_Id(hotel.getId()), bookedRoomIds)))
                 .toList();
+    }
+
+    static void checkManagerFree(boolean managesAnotherChain) {
+        if (managesAnotherChain) {
+            throw new AppException(
+                    ErrorCode.BAD_REQUEST,
+                    "Quản lý này đang điều hành cơ sở của chuỗi khác - hãy chọn quản lý của chuỗi mình.");
+        }
+    }
+
+    /**
+     * A room under maintenance is not free either - the hotel page and booking already refuse it, so a branch whose
+     * only unbooked rooms were in maintenance was listed as AVAILABLE and every booking attempt then failed.
+     */
+    static boolean hasFreeRoom(List<Room> rooms, java.util.Set<Long> bookedRoomIds) {
+        return rooms.stream()
+                .anyMatch(room -> room.getStatus() != com.vanmo.booking_app_be.entity.enums.RoomStatus.MAINTENANCE
+                        && !bookedRoomIds.contains(room.getId()));
     }
 
     private ListHotelResponse toResponseFull(Hotel hotel) {

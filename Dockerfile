@@ -16,6 +16,11 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
+# SHA cua commit, CI truyen vao bang --build-arg. GET /version tra ve gia tri nay, nen sau moi
+# lan deploy co the kiem tra ban nao dang chay. Build tay khong truyen thi la "dev".
+ARG GIT_SHA=dev
+ENV APP_VERSION=$GIT_SHA
+
 # Cài đặt múi giờ Việt Nam
 RUN apk add --no-cache tzdata
 ENV TZ=Asia/Ho_Chi_Minh

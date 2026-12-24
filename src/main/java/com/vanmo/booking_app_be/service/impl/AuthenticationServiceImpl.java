@@ -49,6 +49,12 @@ import lombok.experimental.NonFinal;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AuthenticationServiceImpl implements AuthenticationService {
+    /**
+     * A bcrypt hash (same cost 10 as real passwords) of a random value nobody kept, so it matches no password. Checked
+     * against when the username does not exist, so that branch takes as long as a real one.
+     */
+    static final String TIMING_DUMMY_HASH = "$2a$10$9ZugtoAXj2wxDgZiO3DZQ.5LT9KUuZPCLisVDf.fySjdb3eShNuJG";
+
     @NonFinal
     @Value("${jwt.valid-duration}")
     protected long VALID_DURATION;
@@ -89,13 +95,18 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public AuthenticationResponse authenticated(AuthenticationRequest request) {
-        Account account = accountRepository
-                .findByUsername(request.getUsername())
-                .orElseThrow(() -> new AppException(ErrorCode.INCORRECT_ACCOUNT_OR_PASSWORD));
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
-        boolean authenticated = passwordEncoder.matches(request.getPassword(), account.getPassword());
+        String password = request.getPassword() == null ? "" : request.getPassword();
+        Account account =
+                accountRepository.findByUsername(request.getUsername()).orElse(null);
+        // Run bcrypt even when the username does not exist. Answering an unknown name at once and a known one
+        // only after ~100 ms of hashing tells a caller which usernames are real just by timing the reply.
+        String hash = account == null || account.getPassword() == null ? TIMING_DUMMY_HASH : account.getPassword();
+        boolean authenticated = passwordEncoder.matches(password, hash) && account != null;
 
         if (!authenticated) throw new AppException(ErrorCode.INCORRECT_ACCOUNT_OR_PASSWORD);
+        // After the password check, so the lock is only news to someone who knows the password.
+        if (account.isLockedOut()) throw new AppException(ErrorCode.ACCOUNT_LOCKED);
 
         String jit = UUID.randomUUID().toString();
         var accessToken = generateToken(account, "ACCESS", jit);
@@ -164,6 +175,13 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         Account account = accountRepository
                 .findByUsername(username)
                 .orElseThrow(() -> new AppException(ErrorCode.UN_AUTHENTICATED));
+        if (account.isLockedOut()) {
+            throw new AppException(ErrorCode.ACCOUNT_LOCKED);
+        }
+        // A refresh token from before a password change must not mint new sessions.
+        if (account.issuedBeforeCredentialsChange(claims.getIssueTime())) {
+            throw new AppException(ErrorCode.UN_AUTHENTICATED);
+        }
 
         String jitNew = UUID.randomUUID().toString();
         var accessToken = generateToken(account, "ACCESS", jitNew);
@@ -189,17 +207,43 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         SignedJWT signedJWT = verifyToken(tokenValue);
 
-        String jti = signedJWT.getJWTClaimsSet().getJWTID();
-        Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
+        var claims = signedJWT.getJWTClaimsSet();
+        // Logout arrives with the ACCESS token, but its refresh token shares the jti and lives far longer. Revoking
+        // only until the access token's expiry let the refresh token mint new tokens once that row was gone.
+        Date expiryTime = revokeUntil(claims.getIssueTime(), claims.getExpirationTime(), REFRESHABLE_DURATION);
 
-        InvalidatedToken invalidatedToken =
-                InvalidatedToken.builder().id(jti).expiryTime(expiryTime).build();
+        invalidatedRepository.save(InvalidatedToken.builder()
+                .id(claims.getJWTID())
+                .expiryTime(expiryTime)
+                .build());
+    }
 
-        invalidatedRepository.save(invalidatedToken);
+    /**
+     * How long a jti must stay revoked: until the later of the presented token's own expiry and the expiry of the
+     * refresh token issued with it (issue time + refreshable duration). A token with no issue time falls back to
+     * its own expiry plus a full refresh lifetime, which is never too short.
+     */
+    static Date revokeUntil(Date issuedAt, Date ownExpiry, long refreshableSeconds) {
+        long refreshMillis = refreshableSeconds * 1000;
+        long companion = issuedAt != null
+                ? issuedAt.getTime() + refreshMillis
+                : (ownExpiry == null ? System.currentTimeMillis() : ownExpiry.getTime()) + refreshMillis;
+        long own = ownExpiry == null ? 0 : ownExpiry.getTime();
+        return new Date(Math.max(own, companion));
     }
 
     private SignedJWT verifyToken(String token) throws ParseException, JOSEException {
-        SignedJWT signedJWT = SignedJWT.parse(token);
+        // A missing or unreadable token is simply not a valid one: it used to surface as a NullPointerException or
+        // ParseException, i.e. a 500 from /auth/introspect and /auth/refreshToken.
+        if (token == null || token.isBlank()) {
+            throw new AppException(ErrorCode.UN_AUTHENTICATED);
+        }
+        SignedJWT signedJWT;
+        try {
+            signedJWT = SignedJWT.parse(token.strip());
+        } catch (ParseException e) {
+            throw new AppException(ErrorCode.UN_AUTHENTICATED);
+        }
         JWSVerifier verifier = new MACVerifier(SIGNER_KEY.getBytes());
 
         var verified = signedJWT.verify(verifier);
@@ -207,7 +251,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
 
-        if (expiryTime.before(new Date())) throw new AppException(ErrorCode.UN_AUTHENTICATED);
+        if (expiryTime == null || expiryTime.before(new Date())) throw new AppException(ErrorCode.UN_AUTHENTICATED);
 
         if (invalidatedRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
             throw new AppException(ErrorCode.UN_AUTHENTICATED);

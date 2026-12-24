@@ -32,8 +32,9 @@ public class PayrollServiceImpl implements PayrollService {
         Employee employee = employeeRepository
                 .findById(req.getEmployeeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + req.getEmployeeId()));
-        accessGuard.requireBranchManagerOrAbove(employee.getHotel().getId());
+        accessGuard.requireBranchManagerEditor(employee.getHotel().getId());
 
+        requireOneSlipPerMonth(employee.getId(), req.getMonth(), null);
         Payroll entity = payrollMapper.toEntity(req);
         entity.setEmployee(employee);
         return payrollMapper.toResponse(payrollRepository.save(entity));
@@ -44,7 +45,11 @@ public class PayrollServiceImpl implements PayrollService {
         Payroll entity = payrollRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payroll not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getEmployee().getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getEmployee().getHotel().getId());
+        checkPaidSlipUnchanged(entity, req);
+        if (req.getMonth() != null) {
+            requireOneSlipPerMonth(entity.getEmployee().getId(), req.getMonth(), entity.getId());
+        }
         payrollMapper.updateEntity(entity, req);
         return payrollMapper.toResponse(payrollRepository.save(entity));
     }
@@ -61,7 +66,7 @@ public class PayrollServiceImpl implements PayrollService {
     @Override
     public PageResponse<PayrollResponse> getAll(int page, int size) {
         accessGuard.requireAdmin();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<PayrollResponse> data = payrollRepository.findAll(pageable).map(payrollMapper::toResponse);
         return PageResponse.from(data);
     }
@@ -71,7 +76,40 @@ public class PayrollServiceImpl implements PayrollService {
         Payroll entity = payrollRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payroll not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getEmployee().getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getEmployee().getHotel().getId());
         payrollRepository.delete(entity);
+    }
+
+    /**
+     * One payslip per employee per month. A second one was accepted, and the profit reports spread every APPROVED/PAID
+     * payslip over its month - the month's payroll cost doubled.
+     */
+    private void requireOneSlipPerMonth(Long employeeId, java.time.LocalDate month, Long exceptId) {
+        if (month == null) {
+            throw new IllegalArgumentException("Chọn tháng của phiếu lương.");
+        }
+        java.time.YearMonth ym = java.time.YearMonth.from(month);
+        if (payrollRepository.existsInMonth(employeeId, ym.atDay(1), ym.atEndOfMonth(), exceptId)) {
+            throw new IllegalArgumentException("Nhân viên này đã có phiếu lương tháng " + ym + ".");
+        }
+    }
+
+    /**
+     * A paid payslip is money already handed over and a cost the profit reports have counted: changing its amount or
+     * month afterwards rewrote a closed month's profit. Re-sending the same values is still fine.
+     */
+    static void checkPaidSlipUnchanged(Payroll slip, PayrollUpdateRequest req) {
+        if (slip.getStatus() != com.vanmo.booking_app_be.entity.enums.PayrollStatus.PAID) {
+            return;
+        }
+        boolean changes = (req.getMonth() != null && !req.getMonth().equals(slip.getMonth()))
+                || (req.getTotalSalary() != null
+                        && (slip.getTotalSalary() == null
+                                || req.getTotalSalary().compareTo(slip.getTotalSalary()) != 0))
+                || (req.getStatus() != null
+                        && !"PAID".equalsIgnoreCase(req.getStatus().strip()));
+        if (changes) {
+            throw new IllegalStateException("Phiếu lương đã trả nên không sửa được số tiền, tháng hay trạng thái.");
+        }
     }
 }

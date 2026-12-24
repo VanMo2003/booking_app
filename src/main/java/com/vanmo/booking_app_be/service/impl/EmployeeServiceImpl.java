@@ -40,11 +40,13 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final AccountService accountService;
     private final AccountServiceImpl accountServiceImpl;
     private final AccessGuard accessGuard;
+    private final com.vanmo.booking_app_be.repository.PayrollRepository payrollRepository;
 
     @Transactional
     @Override
     public EmployeeResponse create(EmployeeCreateRequest req) {
-        Hotel hotel = accessGuard.requireBranchManagerOrAbove(req.getHotelId());
+        // Creates a STAFF login account, which admins may not do.
+        Hotel hotel = accessGuard.requireBranchManagerEditor(req.getHotelId());
 
         AccountCreateRequest accountCreateRequest = AccountCreateRequest.builder()
                 .username(req.getUsername())
@@ -72,7 +74,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         Employee entity = employeeRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getHotel().getId());
         employeeMapper.updateEntity(entity, req);
         return employeeMapper.toResponse(employeeRepository.save(entity));
     }
@@ -83,18 +85,32 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + id));
         accessGuard.requireBranchStaffOrAbove(entity.getHotel().getId());
-        return employeeMapper.toResponse(entity);
+        return withoutOthersSalary(accessGuard.currentAccount(), entity, employeeMapper.toResponse(entity));
+    }
+
+    /**
+     * Staff read the branch's team list (the app finds its own branch through it), and with it every colleague's
+     * salary. A staff member sees only their own; the manager and owner still see all of them.
+     */
+    static EmployeeResponse withoutOthersSalary(Account caller, Employee employee, EmployeeResponse response) {
+        boolean own =
+                employee.getAccount() != null && employee.getAccount().getId().equals(caller.getId());
+        if (caller.getRole() == Role.STAFF && !own) {
+            response.setSalary(null);
+        }
+        return response;
     }
 
     @Override
     public List<EmployeeResponse> getAllByHotelId(Long hotelId) {
         accessGuard.requireBranchStaffOrAbove(hotelId);
+        Account caller = accessGuard.currentAccount();
         List<EmployeeResponse> data = employeeRepository.findAllByHotelId(hotelId).stream()
                 .map(employee -> {
                     EmployeeResponse employeeResponse = employeeMapper.toResponse(employee);
                     employeeResponse.setPositionName(employee.getPosition().getName());
 
-                    return employeeResponse;
+                    return withoutOthersSalary(caller, employee, employeeResponse);
                 })
                 .toList();
         return data;
@@ -103,17 +119,30 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public PageResponse<EmployeeResponse> getAll(int page, int size) {
         accessGuard.requireAdmin();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = Paging.of(page, size, Sort.by("id").descending());
         Page<EmployeeResponse> data = employeeRepository.findAll(pageable).map(employeeMapper::toResponse);
         return PageResponse.from(data);
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
         Employee entity = employeeRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(entity.getHotel().getId());
+        accessGuard.requireBranchManagerEditor(entity.getHotel().getId());
+        // Payslips cascade with the employee, and the profit reports read them: deleting someone with payslips
+        // silently took their pay out of every past month's payroll cost.
+        if (payrollRepository.existsByEmployee_Id(id)) {
+            throw new IllegalArgumentException(
+                    "Nhân viên đã có phiếu lương - xoá sẽ làm mất chi phí lương trong báo cáo các tháng trước.");
+        }
+        // The STAFF login used to outlive its employee record. Locked rather than deleted: bookings it took
+        // (handledBy) and the staff report still point at it, and an admin can still remove it.
+        if (entity.getAccount() != null) {
+            entity.getAccount().setLocked(true);
+            accountRepository.save(entity.getAccount());
+        }
         employeeRepository.delete(entity);
     }
 }

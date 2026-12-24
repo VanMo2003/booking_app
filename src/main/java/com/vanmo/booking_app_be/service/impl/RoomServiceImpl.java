@@ -42,11 +42,11 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public RoomResponse create(RoomCreateRequest req) {
-        Hotel hotel = accessGuard.requireBranchStaffOrAbove(req.getHotelId());
+        Hotel hotel = accessGuard.requireBranchEditor(req.getHotelId());
 
-        boolean checkRoomNumber = roomRepository.existsByHotelAndRoomNumber(hotel, req.getRoomNumber());
-        if (checkRoomNumber) {
-            throw new ResourceNotFoundException("Room number already exists");
+        if (roomRepository.existsByHotelAndRoomNumber(hotel, req.getRoomNumber())) {
+            // Was a 404 "not found" for a number that very much exists.
+            throw new IllegalArgumentException("Cơ sở đã có phòng số " + req.getRoomNumber() + ".");
         }
 
         RoomType roomType = roomTypeRepository
@@ -64,12 +64,19 @@ public class RoomServiceImpl implements RoomService {
     public RoomResponse update(Long id, RoomUpdateRequest req) {
         Room room =
                 roomRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Room not found id=" + id));
-        accessGuard.requireBranchStaffOrAbove(room.getHotel().getId());
+        accessGuard.requireBranchEditor(room.getHotel().getId());
 
         RoomType roomType = roomTypeRepository
                 .findById(req.getRoomTypeId())
                 .orElseThrow(() -> new ResourceNotFoundException("RoomType not found id=" + req.getRoomTypeId()));
 
+        // Renaming onto another room's number was not checked: the chat assistant books rooms by number and takes
+        // the first match, so two rooms "101" meant one of them could be booked in the other's place.
+        if (req.getRoomNumber() != null
+                && !req.getRoomNumber().equalsIgnoreCase(room.getRoomNumber())
+                && roomRepository.existsByHotelAndRoomNumber(room.getHotel(), req.getRoomNumber())) {
+            throw new IllegalArgumentException("Cơ sở đã có phòng số " + req.getRoomNumber() + ".");
+        }
         roomMapper.updateEntity(room, req);
         room.setRoomType(roomType);
 
@@ -97,7 +104,7 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public PageResponse<RoomResponse> getAllByHotel(Long hotelId, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("onCreate"));
+        Pageable pageable = Paging.of(page, size, Sort.by("onCreate"));
         Page<RoomResponse> data =
                 roomRepository.findByHotelId(hotelId, pageable).map(roomMapper::toResponse);
         return PageResponse.from(data);
@@ -108,7 +115,7 @@ public class RoomServiceImpl implements RoomService {
         Room room = roomRepository
                 .findById(roomId)
                 .orElseThrow(() -> new ResourceNotFoundException("Room not found with id=" + roomId));
-        accessGuard.requireBranchStaffOrAbove(room.getHotel().getId());
+        accessGuard.requireBranchEditor(room.getHotel().getId());
 
         List<String> urls =
                 files.stream().map(fileStorageService::uploadHotelImage).toList();
@@ -119,6 +126,11 @@ public class RoomServiceImpl implements RoomService {
 
         roomImageRepository.saveAll(images);
 
+        // First photo for this room also becomes its list-thumbnail, same convention as Hotel.pathImage.
+        if ((room.getPathImage() == null || room.getPathImage().isBlank()) && !urls.isEmpty()) {
+            room.setPathImage(urls.getFirst());
+            roomRepository.save(room);
+        }
         return urls;
     }
 
@@ -126,32 +138,48 @@ public class RoomServiceImpl implements RoomService {
     public void delete(Long id) {
         Room room =
                 roomRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Room not found id=" + id));
-        accessGuard.requireBranchManagerOrAbove(room.getHotel().getId());
-        //        List<RoomAmenity> roomAmenities = roomAmenityRepository.findAllByRoom(room);
-        //        roomAmenityRepository.deleteAll(roomAmenities);
+        accessGuard.requireBranchManagerEditor(room.getHotel().getId());
+        // A room that was ever booked is part of the revenue history; deleting it hit the foreign key and answered
+        // 409 "duplicate data". Maintenance takes it off sale and keeps the history.
+        if (bookingRoomRepository.existsByRoom_Id(id)) {
+            throw new IllegalArgumentException(
+                    "Phòng đã có đơn đặt nên không xoá được - hãy chuyển phòng sang bảo trì để ngừng bán.");
+        }
         roomRepository.delete(room);
     }
 
     @Override
     public List<RoomResponse> getRoomsByDate(Long hotelId, LocalDate checkinDate, LocalDate checkoutDate) {
+        requireStay(checkinDate, checkoutDate);
         List<Room> rooms = roomRepository.findAllByHotel_Id(hotelId);
 
         List<Long> bookedRoomIds = bookingRoomRepository.findBookedRoomIds(checkinDate, checkoutDate);
 
         return rooms.stream()
                 .map(room -> {
-                    RoomStatus status = room.getStatus();
-
-                    if (status == RoomStatus.MAINTENANCE) {
-                        room.setStatus(RoomStatus.MAINTENANCE);
-                    } else if (bookedRoomIds.contains(room.getId())) {
-                        room.setStatus(RoomStatus.BOOKED);
-                    } else {
-                        room.setStatus(RoomStatus.AVAILABLE);
-                    }
-
-                    return roomMapper.toResponse(room);
+                    // The date's status goes on the response only. It used to be written onto the managed Room
+                    // entity - BOOKED, or AVAILABLE over whatever was stored - one flush away from the database.
+                    RoomResponse response = roomMapper.toResponse(room);
+                    response.setStatus(statusOn(room.getStatus(), bookedRoomIds.contains(room.getId())));
+                    return response;
                 })
                 .toList();
+    }
+
+    /**
+     * A checkout on or before the check-in overlaps no booking, so every room came back free - a search that
+     * promised rooms the booking screen would then refuse.
+     */
+    static void requireStay(LocalDate checkin, LocalDate checkout) {
+        if (checkin == null || checkout == null || !checkout.isAfter(checkin)) {
+            throw new IllegalArgumentException("Ngày trả phòng phải sau ngày nhận phòng.");
+        }
+    }
+
+    static RoomStatus statusOn(RoomStatus stored, boolean booked) {
+        if (stored == RoomStatus.MAINTENANCE) {
+            return RoomStatus.MAINTENANCE;
+        }
+        return booked ? RoomStatus.BOOKED : RoomStatus.AVAILABLE;
     }
 }

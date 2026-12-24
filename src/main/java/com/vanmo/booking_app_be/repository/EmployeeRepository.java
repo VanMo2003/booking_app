@@ -10,4 +10,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     List<Employee> findAllByHotelId(Long hotelId);
 
     Employee findByAccount_Id(String accountId);
+
+    boolean existsByPosition_Id(Long positionId);
 }

@@ -1,0 +1,160 @@
+# Backend booking_app.
+#
+# Một replica, vì hai chỗ trong code giữ trạng thái trong bộ nhớ của tiến trình và sẽ sai nếu
+# chạy nhiều bản:
+#   - ChatSessionRegistry giữ WebSocket đang mở -> bản A không biết khách đang online ở bản B,
+#     nên sẽ đẩy thông báo thừa.
+#   - AiRateLimiter đếm lượt gọi AI trong bộ nhớ -> hạn mức bị nhân lên theo số bản.
+# Muốn tăng replicas thì phải chuyển hai thứ đó sang Redis trước.
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-app
+spec:
+  selector:
+    app: booking-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-app
+spec:
+  replicas: 1
+  strategy:
+    # Cùng lý do với MySQL: PVC uploads là ReadWriteOnce, pod mới và pod cũ không gắn song song được.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: booking-app
+  template:
+    metadata:
+      labels:
+        app: booking-app
+    spec:
+      # Project GitLab là private nên Container Registry cũng private (GitLab không cho tách riêng).
+      # Secret này tạo bằng k8s/setup-argocd.ps1 từ một Deploy Token có quyền read_registry.
+      imagePullSecrets:
+        - name: gitlab-registry
+      # Thời gian kubelet chờ sau SIGTERM rồi mới giết cứng. Phải lớn hơn
+      # spring.lifecycle.timeout-per-shutdown-phase (20 giây) để graceful shutdown kịp xong.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: booking-app
+          # Tên giả. Overlay thay bằng tên registry thật + tag; job bump của GitLab CI điền cả hai,
+          # nên manifest không phải biết project nằm ở nhóm nào trên GitLab.
+          image: booking-app-image
+          ports:
+            - containerPort: 8080
+          env:
+            - name: TZ
+              value: Asia/Ho_Chi_Minh
+            - name: SPRING_DATASOURCE_URL
+              # "mysql" là tên Service ở cùng namespace.
+              value: jdbc:mysql://mysql:3306/booking_app_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+          envFrom:
+            # Mọi khoá bí mật nằm trong Secret booking-app-secrets, tạo ngoài Git.
+            - secretRef:
+                name: booking-app-secrets
+            - configMapRef:
+                name: booking-app-config
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
+          # App mất 60-90 giây để khởi động (Spring + Hibernate + chờ MySQL). startupProbe cho nó
+          # tối đa 5 phút, sau đó liveness mới bắt đầu tính - nếu không kubelet sẽ giết pod giữa
+          # lúc đang khởi động và lặp CrashLoopBackOff mãi.
+          #
+          # Ba probe dùng hai endpoint khác nhau của Spring Boot Actuator (xem management trong
+          # application.yaml). Trước đây cả ba gọi /ai/status - endpoint không hề chạm vào database,
+          # nên MySQL chết mà pod vẫn "Ready", Argo CD vẫn "Healthy", và mọi API trả 500.
+          startupProbe:
+            httpGet:
+              path: /booking-app/api/v1/actuator/health/liveness
+              port: 8080
+            periodSeconds: 10
+            failureThreshold: 30
+          # Có kiểm tra database. DB hỏng -> pod bị gỡ khỏi Service (không nhận request) nhưng KHÔNG
+          # bị khởi động lại; DB lành -> tự nhận request trở lại.
+          readinessProbe:
+            httpGet:
+              path: /booking-app/api/v1/actuator/health/readiness
+              port: 8080
+            periodSeconds: 10
+            # Kiểm tra DB chạy một câu truy vấn; mặc định 1 giây quá ngắn khi MySQL đang bận.
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # Chỉ hỏi tiến trình có treo không. Cố ý không phụ thuộc DB: liveness hỏng thì kubelet giết
+          # pod, mà giết app không chữa được MySQL - chỉ sinh ra một vòng khởi động lại vô ích.
+          livenessProbe:
+            httpGet:
+              path: /booking-app/api/v1/actuator/health/liveness
+              port: 8080
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 200m
+              memory: 768Mi
+            limits:
+              memory: 1536Mi
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploads
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: booking-app-config
+data:
+  PORT: "8080"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: update
+  APP_PUBLIC_URL: https://cymbiform-dotty-unabsorbable.ngrok-free.dev/booking-app/api/v1
+  VNPAY_URL: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+  VNPAY_RETURN_URL: https://cymbiform-dotty-unabsorbable.ngrok-free.dev/booking-app/api/v1/payment/vn-pay-callback
+  MAIL_HOST: smtp.gmail.com
+  MAIL_PORT: "587"
+  MAIL_SMTP_AUTH: "true"
+  MAIL_SMTP_STARTTLS: "true"
+  AI_AUTO_REPLY_DELAY_SECONDS: "60"
+  AI_TIMEOUT_SECONDS: "60"
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: booking-app
+  annotations:
+    # Ảnh khách sạn upload qua multipart, mặc định nginx chặn ở 1 MB.
+    nginx.ingress.kubernetes.io/proxy-body-size: "20m"
+    # WebSocket /ws/chat giữ kết nối mở; app ping 25 giây một lần, để dư ra.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: booking.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: booking-app
+                port:
+                  number: 80
